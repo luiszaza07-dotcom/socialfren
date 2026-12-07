@@ -113,6 +113,16 @@ def ruffle():
     return render_template("ruffle.html", save_info=save_info(USERID), serverTime=timestamp_now(), version=version_name, GAMEVERSION=GAMEVERSION, SERVERIP=host)
 
 
+@app.route("/engine.html")
+def html5_engine():
+    if 'USERID' not in session:
+        return redirect("/")
+    USERID = session['USERID']
+    if USERID not in all_saves_userid():
+        return redirect("/")
+    return render_template("engine.html", save_info=save_info(USERID), version=version_name)
+
+
 @app.route("/new.html")
 def new():
     session['USERID'] = new_village()
