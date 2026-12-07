@@ -24,6 +24,20 @@ let moveMode = false;
 let attackMode = false;
 let filter = "buildings";
 let gridVisible = true;
+const mapVariantSelect = document.querySelector("#map-variant");
+let activeMapIndex = 1;
+try {
+  const savedMapIndex = Number(localStorage.getItem(`socialfren-map-${input.tutorialKey}`));
+  if (savedMapIndex >= 1 && savedMapIndex <= 5) activeMapIndex = savedMapIndex;
+} catch (_) {}
+const mapBackground = new Image();
+mapVariantSelect.value = String(activeMapIndex);
+mapVariantSelect.addEventListener("change", () => {
+  activeMapIndex = Number(mapVariantSelect.value) || 1;
+  try { localStorage.setItem(`socialfren-map-${input.tutorialKey}`, String(activeMapIndex)); } catch (_) {}
+  mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
+});
+mapBackground.onload = () => draw();
 
 const originalCenter = tileToLocal(49.5, 49.5);
 
@@ -86,6 +100,30 @@ function tracePolygon(points) {
   ctx.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
   ctx.closePath();
+}
+
+function drawMapBackground() {
+  const corners = [
+    tileToLocal(0, 0),
+    tileToLocal(GAME_CONFIG.mapWidth, 0),
+    tileToLocal(GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight),
+    tileToLocal(0, GAME_CONFIG.mapHeight),
+  ];
+  ctx.save();
+  tracePolygon(corners);
+  ctx.clip();
+  ctx.fillStyle = "#24b7df";
+  ctx.fill();
+  if (mapBackground.complete && mapBackground.naturalWidth) {
+    const left = Math.min(...corners.map((point) => point.x));
+    const right = Math.max(...corners.map((point) => point.x));
+    const top = Math.min(...corners.map((point) => point.y));
+    const bottom = Math.max(...corners.map((point) => point.y));
+    ctx.drawImage(mapBackground, left, top, right - left, bottom - top);
+  } else {
+    drawGround();
+  }
+  ctx.restore();
 }
 
 function drawGround() {
@@ -239,7 +277,7 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width / ratio, canvas.height / ratio);
   ctx.setTransform(ratio * camera.zoom, 0, 0, ratio * camera.zoom, ratio * camera.x, ratio * camera.y);
   hitRects = [];
-  drawGround();
+  drawMapBackground();
   drawMapParcels();
   const ordered = [...world.map.items].sort((a, b) => {
     return depthFor(a, definitions[a.id] || {}) - depthFor(b, definitions[b.id] || {});
@@ -676,6 +714,7 @@ document.querySelector("#population").textContent = `Población ${currentPopulat
 
 renderCatalog();
 renderUnitTray();
+mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
 await Promise.all([
   loadImage("ground", "terreno"),
   ...[...new Map(world.map.items.map((item) => [
