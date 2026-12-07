@@ -1,6 +1,7 @@
 """Single-owner web deployment of the Socialfren test server."""
 import hmac
 import os
+from datetime import timedelta
 
 from flask import redirect, render_template_string, request, send_from_directory, session
 
@@ -12,6 +13,7 @@ if not password or not secret_key:
     raise RuntimeError("Set GAME_PASSWORD in the Render environment before starting the web server.")
 app.secret_key = secret_key
 app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.permanent_session_lifetime = timedelta(days=30)
 
 
 @app.before_request
@@ -37,6 +39,7 @@ input{border:1px solid #82906e;background:#121a13;color:white}button{border:0;ba
 <button type="submit">Entrar</button></form></main></html>"""
             )
         return redirect("/")
+    session.permanent = True
     if request.endpoint == "play":
         return redirect("/ruffle.html")
     if request.endpoint == "static_assets_loader":
