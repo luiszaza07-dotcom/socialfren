@@ -66,12 +66,14 @@ async function start() {
         await checkFile("biblioteca ActionScript " + filename, baseUrl + "/assets/builtins/" + filename);
     }
     await checkFile("fuentes de AwayFL", baseUrl + "/assets/fonts.swf");
-    stage = "descarga del juego";
-    const response = await fetch(gameUrl, {redirect: "error"});
+    await checkFile("SWF del juego", gameUrl);
+    const loaderUrl = flashBase + "SELoader.swf";
+    stage = "descarga del cargador original SELoader";
+    const response = await fetch(loaderUrl, {redirect: "error"});
     if (!response.ok) throw new Error("HTTP " + response.status);
-    const data = await response.arrayBuffer();
-    const signature = String.fromCharCode(...new Uint8Array(data, 0, 3));
-    if (!["FWS", "CWS", "ZWS"].includes(signature)) throw new Error("La respuesta no es un SWF");
+    const loaderData = await response.arrayBuffer();
+    const signature = String.fromCharCode(...new Uint8Array(loaderData, 0, 3));
+    if (!["FWS", "CWS", "ZWS"].includes(signature)) throw new Error("La respuesta del cargador no es un SWF");
 
     stage = "carga del reproductor AwayFL";
     await new Promise((resolve, reject) => {
@@ -89,8 +91,8 @@ async function start() {
         runtimeFlags: {defaultSmoothBitmap: true, enableBlends: true, enableFilters: true},
         files: []
     });
-    // The constructor queues the fallback fonts. Load them before the game.
-    player.config.files.push({path: gameUrl, data, resourceType: "GAME"});
+    // Start through the original loader, which reads swftoload from FlashVars.
+    player.config.files.push({path: loaderUrl, data: loaderData, resourceType: "GAME"});
     player.addEventListener("avmComplete", () => { stage = "carga de escenas de ActionScript"; });
     await player.loadAndPlay();
     if (failed) return;
