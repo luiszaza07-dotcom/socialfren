@@ -5,73 +5,143 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Social Empires · Motor HTML5</title>
   <style>
-    :root { color-scheme: dark; font-family: Arial, Helvetica, sans-serif; }
+    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #17221a; color: #f7f1df; }
-    header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; background: #293923; border-bottom: 3px solid #8c6538; }
-    header strong { color: #f4d486; font-size: 18px; }
-    header a { color: #ffe7a7; margin-left: 10px; }
-    .layout { width: min(1320px, 100%); margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: minmax(0, 760px) minmax(300px, 1fr); gap: 14px; align-items: start; }
-    .game-frame { width: 100%; border: 4px solid #705133; background: #669c2c; box-shadow: 0 5px 20px #0008; }
+    body { margin: 0; min-height: 100vh; color: #2b2415; background: linear-gradient(#40653a 0 160px, #758f49 160px, #47613a); }
+    button, a { font: inherit; }
+    button { border: 1px solid #8d682f; border-radius: 5px; padding: 7px 10px; color: #332717; background: linear-gradient(#fff1a8,#dfbd57); box-shadow: inset 0 1px #fff9d3, 0 2px 3px #15130d55; font-weight: 700; cursor: pointer; }
+    button:hover { background: linear-gradient(#fff8cf,#f0d77f); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .top-hud { width: min(1120px, 100%); min-height: 78px; margin: 0 auto; padding: 9px 14px; display: grid; grid-template-columns: 156px 1fr auto; gap: 12px; align-items: center; color: #fff6d7; background: linear-gradient(180deg,#315338,#526a3d); border-bottom: 4px solid #94703d; box-shadow: 0 4px 12px #14231066; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px #0008); }
+    .brand b { color: #ffe8a1; font-size: 15px; text-shadow: 0 1px #281d0f; }
+    .resources { display: grid; grid-template-columns: repeat(4,minmax(95px,1fr)); gap: 7px; }
+    .resource { min-height: 37px; display: flex; align-items: center; gap: 7px; padding: 5px 9px; color: #322515; background: linear-gradient(#f3e3a5,#c7a650); border: 2px solid #735126; border-radius: 18px; box-shadow: inset 0 1px #fff9d8,0 1px 3px #17130a88; }
+    .resource .icon { font-size: 19px; line-height: 1; }
+    .resource span { color: #352a17; font-size: 11px; }
+    .resource b { display: block; font-size: 14px; }
+    .hud-links { display: flex; flex-direction: column; gap: 6px; align-items: end; }
+    .hud-links a { color: #fff0bb; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .hud-links a:last-child { color: #f6d6bd; }
+    .layout { width: min(1120px,100%); margin: 12px auto; padding: 0 10px 24px; display: grid; grid-template-columns: minmax(0,760px) minmax(270px,1fr); gap: 12px; align-items: start; }
+    .game-frame { min-width: 0; border: 4px solid #604522; border-radius: 7px; background: #669c2c; box-shadow: 0 6px 20px #15200d99, inset 0 0 0 2px #c49a51; }
+    .game-stage { position: relative; width: 100%; overflow: hidden; background: #669c2c; }
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 760 / 600; cursor: crosshair; touch-action: none; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px; background: #30291e; border-top: 2px solid #927148; }
-    button, select, input { border: 1px solid #b69a68; border-radius: 4px; padding: 7px 10px; background: #e4c66d; color: #28200e; font-weight: 700; cursor: pointer; }
-    button:hover { background: #f1d982; }
-    button:disabled { opacity: .48; cursor: not-allowed; }
-    .quiet-button { background: #4b5b3d; color: #fff2cd; }
-    #zoom-label { min-width: 48px; text-align: center; }
-    aside { border: 2px solid #705133; background: #293923; box-shadow: 0 5px 20px #0006; min-width: 0; }
-    aside h2 { margin: 0; padding: 12px; color: #f4d486; background: #3c4d32; font-size: 16px; }
-    .panel { padding: 12px; border-top: 1px solid #61704e; }
-    .resources { display: grid; grid-template-columns: repeat(4, minmax(60px, 1fr)); gap: 7px; }
-    .resource { padding: 8px; background: #1e2b1e; border: 1px solid #50603f; border-radius: 4px; }
-    .resource span { color: #d7d2bc; font-size: 12px; }
-    .resource b { display: block; padding-top: 3px; color: #ffe39a; font-size: 16px; }
-    #selection { min-height: 52px; color: #e2ddcb; line-height: 1.45; }
-    .help { color: #c5c9b7; font-size: 12px; line-height: 1.45; }
-    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-    #catalog-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    #catalog-tabs button { padding: 6px 8px; font-size: 12px; }
-    #catalog-tabs button[aria-pressed="true"] { background: #f1d982; outline: 2px solid #fff1b1; }
-    #catalog-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; max-height: 340px; overflow: auto; }
-    .catalog-item { display: flex; align-items: center; gap: 8px; text-align: left; background: #34432d; color: #f7f1df; border-color: #61704e; min-height: 68px; }
-    .catalog-item img { width: 48px; height: 48px; object-fit: contain; background: #192519; border-radius: 3px; }
-    .catalog-item span { display: block; min-width: 0; }
-    .catalog-item b { display: block; font-size: 12px; line-height: 1.25; }
-    .catalog-item small { display: block; margin-top: 4px; color: #f1d982; font-size: 10px; font-weight: 400; }
-    #status { min-height: 20px; padding-top: 7px; color: #ffe39a; font-size: 12px; }
-    @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .resources { grid-template-columns: repeat(2, 1fr); } #catalog-list { max-height: 260px; } }
+    .map-topline { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+    .empire-name { max-width: 65%; padding: 6px 11px; color: #fff4c5; background: #203a22cc; border: 1px solid #d0ae63; border-radius: 15px; font-weight: 700; font-size: 12px; text-shadow: 0 1px #1b140b; }
+    .map-tools { display: flex; gap: 4px; pointer-events: auto; }
+    .map-tools button { min-width: 31px; padding: 5px 7px; font-size: 12px; }
+    .game-bottom { position: absolute; left: 0; right: 0; bottom: 0; min-height: 104px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px; align-items: stretch; padding: 7px; background: linear-gradient(180deg,#d2b878e8,#8f6a36f2); border-top: 3px solid #f1d78a; box-shadow: 0 -3px 12px #14130b55; }
+    #unit-tray { display: flex; align-items: stretch; gap: 5px; min-width: 0; overflow-x: auto; }
+    .unit-card { position: relative; flex: 0 0 88px; min-height: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px; border: 2px solid #e7d7ab; border-radius: 5px; color: #362916; background: linear-gradient(#f8efd2,#b8a06c); cursor: pointer; text-align: center; }
+    .unit-card:hover,.unit-card.selected { border-color: #fff1a0; box-shadow: 0 0 0 2px #745525; }
+    .unit-card img { width: 45px; height: 46px; object-fit: contain; }
+    .unit-card b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+    .unit-card small { color: #6b552b; font-size: 9px; }
+    .action-tray { display: grid; grid-template-columns: repeat(2,54px); gap: 5px; align-content: center; }
+    .action-tray button { min-height: 40px; padding: 3px; font-size: 10px; line-height: 1.15; }
+    .action-tray button span { display: block; font-size: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: linear-gradient(#e9d49a,#b69352); border-top: 1px solid #75542a; }
+    #zoom-label { min-width: 42px; align-self: center; text-align: center; font-size: 12px; font-weight: 700; color: #342514; }
+    aside { overflow: hidden; border: 3px solid #684c28; border-radius: 6px; background: linear-gradient(#e4d09b,#c6ad71); box-shadow: 0 5px 15px #1d261b88; }
+    aside h2 { margin: 0; padding: 10px 12px; color: #fff0b4; background: linear-gradient(#516641,#334a31); border-bottom: 2px solid #9a7439; font-size: 15px; text-shadow: 0 1px #20170d; }
+    .panel { padding: 10px; border-top: 1px solid #a5874e; }
+    .panel:first-of-type { border-top: 0; }
+    #selection { min-height: 47px; color: #3d311e; font-size: 12px; line-height: 1.4; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .toolbar-actions button { padding: 5px 7px; font-size: 11px; }
+    #status { min-height: 18px; padding-top: 6px; color: #614719; font-size: 11px; font-weight: 700; }
+    #catalog-tabs { display: flex; gap: 5px; margin-bottom: 7px; }
+    #catalog-tabs button { flex: 1; padding: 6px 4px; font-size: 11px; }
+    #catalog-tabs button[aria-pressed="true"] { color: #fff2bb; background: linear-gradient(#566c43,#374a31); border-color: #5b4423; }
+    #catalog-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; max-height: min(410px,55vh); overflow: auto; }
+    .catalog-item { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 5px; text-align: left; color: #3d301a; background: linear-gradient(#f6edcd,#d2bc80); border: 1px solid #96713a; }
+    .catalog-item img { flex: 0 0 39px; width: 39px; height: 39px; object-fit: contain; background: #eff0c8; border-radius: 3px; }
+    .catalog-item span { min-width: 0; }
+    .catalog-item b { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .catalog-item small { display: block; margin-top: 3px; color: #6c542c; font-size: 9px; font-weight: 400; }
+    .help { color: #5d4b2d; font-size: 10px; line-height: 1.4; }
+    #tutorial { position: absolute; inset: 0; z-index: 10; display: none; background: #0007; }
+    #tutorial.visible { display: block; }
+    .tutorial-card { position: absolute; z-index: 2; top: 3%; right: 8%; width: min(390px,72%); padding: 17px 19px 16px; color: #263d32; background: linear-gradient(#fff,#f3f2e8); border: 3px solid #9ba6a0; border-radius: 24px; box-shadow: 0 5px 14px #0009; }
+    .tutorial-card h2 { margin: 0 0 12px; color: #699580; font-size: clamp(17px,2.5vw,25px); font-style: italic; text-align: center; }
+    .tutorial-card p { margin: 8px 0; font-size: clamp(12px,1.7vw,15px); line-height: 1.4; font-weight: 700; }
+    .tutorial-buttons { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+    #tutorial-next { min-width: 138px; padding: 9px 20px; color: #fff; background: linear-gradient(#4485c2,#174d8a); border: 3px solid #e7ebef; border-radius: 22px; font-size: 17px; text-shadow: 0 1px #14375a; }
+    #tutorial-skip { color: #51432e; background: #e9ddb7; }
+    .tutorial-arrow { position: absolute; z-index: 3; top: 22%; left: 39%; color: #ffda17; font-size: clamp(56px,9vw,104px); line-height: .8; -webkit-text-stroke: 3px #b21e16; filter: drop-shadow(0 2px 2px #0008); transform: rotate(-8deg); pointer-events: none; }
+    .tutorial-hero { position: absolute; z-index: 1; right: 0; bottom: 10%; width: min(240px,34%); max-height: 58%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 3px 4px #0006); pointer-events: none; }
+    .tutorial-label { position: absolute; right: 3%; bottom: 7%; z-index: 2; color: #fff2b7; font-weight: 900; font-size: 17px; text-shadow: 0 2px 3px #111; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    @media(max-width:900px){ .layout{grid-template-columns:1fr;max-width:760px}.top-hud{grid-template-columns:115px 1fr auto;padding:7px}.resources{grid-template-columns:repeat(2,minmax(80px,1fr))}.brand img{width:36px;height:36px}.brand b{font-size:12px}.hud-links a{font-size:10px} #catalog-list{max-height:230px} }
+    @media(max-width:480px){ .top-hud{grid-template-columns:1fr auto}.brand{grid-column:1/-1}.resources{grid-column:1}.hud-links{grid-column:2;grid-row:2}.resource{padding:4px 6px}.game-bottom{grid-template-columns:minmax(0,1fr) auto;min-height:88px;padding:5px}.unit-card{flex-basis:68px;min-height:72px}.unit-card img{width:35px;height:36px}.action-tray{grid-template-columns:repeat(2,43px)}.action-tray button{min-height:34px}.tutorial-card{top:3%;right:4%;width:82%;padding:12px}.tutorial-arrow{left:27%;top:25%}.tutorial-hero{width:32%;max-height:48%}}
   </style>
 </head>
 <body>
-  <header>
-    <strong>Social Empires · Motor HTML5 nuevo</strong>
-    <span>{{ save_info.name }} · <a href="/ruffle.html">Volver a Ruffle</a><a href="/switch-empire.html">Salir</a></span>
+  <header class="top-hud">
+    <div class="brand"><img src="/img/logo.png" alt=""><b>Social Empires</b></div>
+    <div class="resources" aria-label="Recursos">
+      <div class="resource"><span class="icon">🪙</span><span>Oro<b id="coins">—</b></span></div>
+      <div class="resource"><span class="icon">🪵</span><span>Madera<b id="wood">—</b></span></div>
+      <div class="resource"><span class="icon">🍖</span><span>Comida<b id="food">—</b></span></div>
+      <div class="resource"><span class="icon">🪨</span><span>Piedra<b id="stone">—</b></span></div>
+    </div>
+    <div class="hud-links">
+      <span>Nivel {{ save_info.level }} · <span id="population">Población —</span></span>
+      <span>💎 <b id="cash">—</b></span>
+      <a href="/ruffle.html">Volver a Ruffle</a>
+      <a href="/switch-empire.html">Salir</a>
+    </div>
   </header>
   <main class="layout">
-    <section class="game-frame" aria-label="Mapa de la aldea">
-      <canvas id="game" width="760" height="600" aria-label="Mapa de Social Empires"></canvas>
+    <section class="game-frame" aria-label="Mapa de tu imperio">
+      <div class="game-stage">
+        <canvas id="game" width="760" height="600" aria-label="Mapa isométrico de Social Empires"></canvas>
+        <div class="map-topline">
+          <span class="empire-name">{{ save_info.name }} · {{ 'Aldea Troll' if preview_data.map.race == 't' else 'Tu imperio' }}</span>
+          <div class="map-tools" aria-label="Controles del mapa">
+            <button id="zoom-out" type="button" aria-label="Alejar">−</button>
+            <span id="zoom-label">34%</span>
+            <button id="zoom-in" type="button" aria-label="Acercar">+</button>
+            <button id="fit-map" type="button" title="Ver mapa completo">Mapa</button>
+          </div>
+        </div>
+        <div class="game-bottom">
+          <div id="unit-tray" aria-label="Unidades de tu imperio"></div>
+          <div class="action-tray" aria-label="Acciones del imperio">
+            <button id="open-buildings" type="button"><span>🏗️</span>Construir</button>
+            <button id="open-units" type="button"><span>⚔️</span>Unidades</button>
+            <button id="toggle-grid" type="button" aria-pressed="true"><span>⌗</span>Cuadrícula</button>
+            <button id="show-tutorial" type="button"><span>📜</span>Ayuda</button>
+          </div>
+        </div>
+        <div id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+          <div class="tutorial-card">
+            <h2 id="tutorial-title">¡Bienvenido a tu imperio!</h2>
+            <p id="tutorial-copy">¡Hola! Soy Arturo. Te enseñaré a administrar tu imperio.</p>
+            <p id="tutorial-detail">Vamos a comenzar.</p>
+            <div class="tutorial-buttons">
+              <button id="tutorial-next" type="button">Siguiente</button>
+              <button id="tutorial-skip" type="button">Saltar</button>
+            </div>
+          </div>
+          <div class="tutorial-arrow" aria-hidden="true">➜</div>
+          <img class="tutorial-hero" src="/img/knight.png" alt="">
+          <span class="tutorial-label" aria-hidden="true">SOCIAL EMPIRES</span>
+        </div>
+      </div>
       <div class="toolbar">
-        <button id="zoom-out" type="button" aria-label="Alejar">−</button>
-        <span id="zoom-label">34%</span>
-        <button id="zoom-in" type="button" aria-label="Acercar">+</button>
-        <button id="center-map" type="button">Centrar mapa</button>
-        <span class="help">Rueda: zoom · arrastra: mover vista · selecciona objeto o terreno</span>
+        <button id="center-map" type="button">Centrar aldea</button>
+        <span id="status" role="status" aria-live="polite"></span>
       </div>
     </section>
     <aside>
-      <h2>Tu aldea · {{ 'Aldea Troll' if preview_data.map.race == 't' else 'Aldea' }}</h2>
-      <div class="panel resources">
-        <div class="resource"><span>Oro</span><b id="coins">—</b></div>
-        <div class="resource"><span>Madera</span><b id="wood">—</b></div>
-        <div class="resource"><span>Piedra</span><b id="stone">—</b></div>
-        <div class="resource"><span>Comida</span><b id="food">—</b></div>
-      </div>
+      <h2>Imperio · órdenes y tienda</h2>
       <div class="panel">
         <strong>Objeto seleccionado</strong>
         <div id="selection">Elige un edificio, unidad o troll del mapa.</div>
         <div id="selection-actions" class="toolbar-actions"></div>
-        <div id="status" role="status" aria-live="polite"></div>
       </div>
       <div class="panel">
         <strong>Construir y entrenar</strong>
@@ -81,16 +151,16 @@
           <button type="button" data-filter="trolls" aria-pressed="false">Trolls</button>
         </div>
         <div id="catalog-list"></div>
-        <div class="help">Elige un edificio y toca una casilla libre para colocarlo. Para entrenar, selecciona un cuartel y luego su unidad.</div>
+        <p class="help">Elige un edificio y toca terreno libre para colocarlo. Para entrenar, selecciona un cuartel y su unidad.</p>
       </div>
-      <div class="panel help">El motor usa los datos de tu partida. Ruffle sigue disponible desde el enlace superior.</div>
     </aside>
   </main>
   <script>
     window.SOCIALFREN_PREVIEW = {
       response: {{ preview_data | tojson }},
       definitions: {{ definitions | tojson }},
-      catalog: {{ catalog | tojson }}
+      catalog: {{ catalog | tojson }},
+      tutorialKey: {{ save_info.userid | tojson }}
     };
   </script>
   <script type="module" src="/engine-assets/renderer/engine.js"></script>
