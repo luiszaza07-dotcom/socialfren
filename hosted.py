@@ -41,7 +41,7 @@ input{border:1px solid #82906e;background:#121a13;color:white}button{border:0;ba
         return redirect("/")
     session.permanent = True
     if request.endpoint == "play":
-        return redirect("/engine.html")
+        return redirect("/ruffle.html")
     if request.endpoint == "static_assets_loader":
         return send_from_directory(ASSETS_DIR, request.view_args["path"])
 
