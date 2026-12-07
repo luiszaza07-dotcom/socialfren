@@ -135,7 +135,7 @@
         </style>
         <div id="troll-preview-controls">
             <button id="troll-preview-button" type="button" disabled>Cargando troll peleador…</button>
-            <span id="troll-preview-status" role="status">Vista previa visual: cruzará el mapa y atacará al llegar.</span>
+            <span id="troll-preview-status" role="status">La unidad jugable está en la tienda de infantería; el botón muestra el diseño en movimiento.</span>
         </div>
         <script>
             (function(){
@@ -166,7 +166,7 @@
                 })).then(function(loaded){
                     frames=loaded;
                     button.disabled=false;
-                    button.textContent='Ver troll peleador en el mapa';
+                    button.textContent='Vista previa del sprite';
                 }).catch(function(){
                     button.textContent='No se cargaron los sprites';
                     status.textContent='Revisa que las imágenes del troll estén disponibles.';
@@ -208,7 +208,7 @@
                     if(running){
                         canvas.style.display='block';
                         button.textContent='Detener vista previa';
-                        status.textContent='El troll se mueve sobre el mapa; el ataque se muestra en los extremos.';
+                        status.textContent='Vista previa del diseño. Recluta la unidad desde la tienda de infantería para usarla en la partida.';
                         startedAt=0;
                         raf=requestAnimationFrame(draw);
                     }else{
@@ -216,7 +216,7 @@
                         ctx.clearRect(0,0,canvas.width,canvas.height);
                         canvas.style.display='none';
                         button.textContent='Ver troll peleador en el mapa';
-                        status.textContent='Vista previa detenida.';
+                        status.textContent='Vista previa detenida. Recluta al Troll peleador en la tienda de infantería para jugar con él.';
                     }
                 });
             })();
