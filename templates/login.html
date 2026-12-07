@@ -29,7 +29,15 @@
 			<div class="phl ptm uiInterstitialContent" style="overflow: auto; display: inblock;">
 				<br>
 				<div style="margin-left:20px; font-size:13px; float: left;">
-					{% if saves_info %}
+					{% if current_save %}
+					<div style="margin-bottom: 18px;">
+						<b>¡Bienvenido de nuevo!</b>
+						<p>Tu aldea: {{ current_save.name }} ~ nivel {{ current_save.level }}</p>
+						<a href="/play.html"><button type="button" style="font-size:14px; height:30px">Continuar jugando</button></a>
+						&nbsp; <a href="/switch-empire.html">Cambiar de aldea</a>
+					</div>
+					{% endif %}
+					{% if saves_info and not current_save %}
 					<form method="post">
 						<!-- VILLAGE SELECTION -->
 						<b>Select a village</b>
@@ -70,14 +78,16 @@
 						</div>
 					</form>
 					<br>
-					<!-- NEW VILLAGE -->
-					<p style="font-size:13px; display: inline;">Or </p>
 					{% endif %}
-					<p style="font-size:13px; display: inline;">
-						<b><a href="/new.html">Create a new empire</a></b>
+					<!-- NEW VILLAGE -->
+					{% if not current_save %}
+						{% if saves_info %}<p style="font-size:13px; display: inline;">Or </p>{% endif %}
+						<p style="font-size:13px; display: inline;">
+							<b><a href="/new.html">Create a new empire</a></b>
                         &nbsp;|&nbsp;
                         <b><a href="/new-troll.html">Create a Troll Empire</a></b>
-					</p>
+						</p>
+					{% endif %}
 				</div>
 			</div>
 		</div>
