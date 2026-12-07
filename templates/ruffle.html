@@ -7,9 +7,7 @@
         <title id="pageTitle">Social Empires</title>
         <link rel="shortcut icon" href="img/icon.gif"/>
         <link rel="icon" type="image/png" href="img/icon.gif"/>
-        {% if request.args.get("player") != "awayfl" %}
         <script src="{{ player_script | default("https://unpkg.com/@ruffle-rs/ruffle/ruffle.js") }}"></script>
-        {% endif %}
         <!--<script src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle/ruffle.js"></script>-->
     </head>
     <body style="font-family: 'lucida grande',tahoma,verdana,arial,sans-serif">
@@ -88,11 +86,6 @@
 
             </style>
         </div>
-        {% if request.args.get("player") == "awayfl" %}
-        <iframe src="/awayfl-frame.html" title="Social Empires en AwayFL" width="760" height="600" style="border:0"></iframe>
-        <p><a href="/ruffle.html">Volver a Ruffle</a></p>
-        {% else %}
-        <p><a href="/ruffle.html?player=awayfl">Probar AwayFL</a></p>
         <!-- EMBED GAME -->
         <object>
             <div id="game-stage">
@@ -229,6 +222,5 @@
             })();
         </script>
     </center>
-    {% endif %}
     </body>
 </html>
