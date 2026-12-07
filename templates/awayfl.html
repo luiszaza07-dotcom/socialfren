@@ -6,7 +6,7 @@
 body { margin: 0; background: #669c2c; }
 #status { position: fixed; inset: auto 1rem 1rem; z-index: 2147483647; padding: .6rem; background: white; font: 15px sans-serif; }
 </style>
-<div id="splash__image"><div id="progress__root"><div id="progress__line"></div></div></div>
+
 <p id="status" role="status">Cargando AwayFL…</p>
 <script>
 const statusText = document.getElementById("status");
@@ -40,7 +40,8 @@ function showFailure(error) {
     clearTimeout(timeout);
     console.error("AwayFL:", stage, error);
     statusText.hidden = false;
-    statusText.textContent = "AwayFL se detuvo en: " + stage + ". ";
+    statusText.textContent = "AwayFL se detuvo en: " + stage + ". " +
+        (error instanceof Error ? error.message.slice(0, 160) + " " : "");
     const back = document.createElement("a");
     back.href = "/ruffle.html";
     back.target = "_parent";
@@ -58,45 +59,44 @@ async function checkFile(label, url) {
 }
 
 async function start() {
-    await checkFile("AwayFL loader.js", "/away-player/loader.js");
-    await checkFile("AwayFL runtime.js", "/away-player/runtime.js");
-    await checkFile("archivo Flash del juego", window.socialfrenFlashVars.swftoload);
+    const baseUrl = location.origin + "/away-player";
+    const gameUrl = window.socialfrenFlashVars.swftoload;
+    await checkFile("AwayFL runtime.js", baseUrl + "/runtime.js");
+    for (const filename of ["builtin.abc", "playerglobal.abcs", "playerglobal.json", "avmplus.abc"]) {
+        await checkFile("biblioteca ActionScript " + filename, baseUrl + "/assets/builtins/" + filename);
+    }
+    await checkFile("fuentes de AwayFL", baseUrl + "/assets/fonts.swf");
+    stage = "descarga del juego";
+    const response = await fetch(gameUrl, {redirect: "error"});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.arrayBuffer();
+    const signature = String.fromCharCode(...new Uint8Array(data, 0, 3));
+    if (!["FWS", "CWS", "ZWS"].includes(signature)) throw new Error("La respuesta no es un SWF");
+
     stage = "carga del reproductor AwayFL";
     await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = "/away-player/loader.js";
+        script.src = baseUrl + "/runtime.js";
         script.onload = resolve;
         script.onerror = reject;
         document.head.append(script);
     });
-    AWAYFL.LegacyLoader.init({
+    stage = "inicialización de la máquina ActionScript";
+    const player = new AWAYFL.Player(document, {
         width: 760,
         height: 600,
-        backgroundColor: "#669c2c",
-        baseUrl: location.origin + "/away-player",
-        runtime: ["/away-player/runtime.js"],
-        binary: [{path: window.socialfrenFlashVars.swftoload, resourceType: "GAME"}]
+        baseUrl,
+        runtimeFlags: {defaultSmoothBitmap: true, enableBlends: true, enableFilters: true},
+        files: []
     });
-    await AWAYFL.LegacyLoader.runGame(() => {}, config => {
-        stage = "arranque de ActionScript";
-        const player = new AWAYFL.Player(document, config);
-        player.loadAndPlay().then(() => {
-            if (failed) return;
-            window.swfParseComplete?.();
-            clearTimeout(timeout);
-            stage = "ejecución de ActionScript";
-            statusText.textContent = "AwayFL inició el archivo del juego. Si no aparece tu aldea, ";
-            const close = document.createElement("button");
-            close.type = "button";
-            close.textContent = "Cerrar aviso";
-            close.addEventListener("click", () => { statusText.hidden = true; });
-            const back = document.createElement("a");
-            back.href = "/ruffle.html";
-            back.target = "_parent";
-            back.textContent = "vuelve a Ruffle";
-            statusText.append(back, ". ", close);
-        }).catch(showFailure);
-    });
+    // The constructor queues the fallback fonts. Load them before the game.
+    player.config.files.push({path: gameUrl, data, resourceType: "GAME"});
+    player.addEventListener("avmComplete", () => { stage = "carga de escenas de ActionScript"; });
+    await player.loadAndPlay();
+    if (failed) return;
+    clearTimeout(timeout);
+    stage = "ejecución de ActionScript";
+    statusText.hidden = true;
 }
 
 window.addEventListener("error", event => showFailure(event.error || event.message));
