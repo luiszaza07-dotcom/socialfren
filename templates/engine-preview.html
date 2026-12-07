@@ -31,7 +31,7 @@
     .map-topline { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
     .empire-name { max-width: 65%; padding: 6px 11px; color: #fff4c5; background: #203a22cc; border: 1px solid #d0ae63; border-radius: 15px; font-weight: 700; font-size: 12px; text-shadow: 0 1px #1b140b; }
     .map-tools { display: flex; gap: 4px; pointer-events: auto; }
-    .map-tools button { min-width: 31px; padding: 5px 7px; font-size: 12px; }
+    .map-tools button, .map-tools select { min-width: 31px; padding: 5px 7px; font-size: 12px; } .map-tools select { max-width: 100px; color: #332717; background: linear-gradient(#fff1a8,#dfbd57); border: 1px solid #8d682f; border-radius: 5px; font-weight: 700; }
     .game-bottom { position: absolute; left: 0; right: 0; bottom: 0; min-height: 104px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px; align-items: stretch; padding: 7px; background: linear-gradient(180deg,#d2b878e8,#8f6a36f2); border-top: 3px solid #f1d78a; box-shadow: 0 -3px 12px #14130b55; }
     #unit-tray { display: flex; align-items: stretch; gap: 5px; min-width: 0; overflow-x: auto; }
     .unit-card { position: relative; flex: 0 0 88px; min-height: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px; border: 2px solid #e7d7ab; border-radius: 5px; color: #362916; background: linear-gradient(#f8efd2,#b8a06c); cursor: pointer; text-align: center; }
@@ -104,6 +104,13 @@
             <button id="zoom-out" type="button" aria-label="Alejar">−</button>
             <span id="zoom-label">34%</span>
             <button id="zoom-in" type="button" aria-label="Acercar">+</button>
+            <select id="map-variant" aria-label="Elegir mapa" title="Islas disponibles">
+              <option value="1">Isla 1</option>
+              <option value="2">Isla 2</option>
+              <option value="3">Isla 3</option>
+              <option value="4">Isla 4</option>
+              <option value="5">Isla 5</option>
+            </select>
             <button id="fit-map" type="button" title="Ver mapa completo">Mapa</button>
           </div>
         </div>
