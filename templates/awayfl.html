@@ -8,7 +8,6 @@ body { margin: 0; background: #669c2c; }
 </style>
 <div id="splash__image"><div id="progress__root"><div id="progress__line"></div></div></div>
 <p id="status" role="status">Cargando AwayFL…</p>
-<script src="/away-player/loader.js"></script>
 <script>
 const statusText = document.getElementById("status");
 const staticUrl = location.origin + "/default01.static.socialpointgames.com/static/socialempires/";
@@ -31,15 +30,46 @@ window.socialfrenFlashVars = Object.freeze({
     forceQuestReload: "0"
 });
 
-const showFailure = () => {
-    statusText.hidden = false;
-    statusText.textContent = "AwayFL no pudo iniciar el juego.";
-};
-const timeout = setTimeout(showFailure, 45000);
-window.addEventListener("error", showFailure);
-window.addEventListener("unhandledrejection", showFailure);
+let stage = "archivos del reproductor";
+let failed = false;
+const timeout = setTimeout(() => showFailure(new Error("Tiempo de espera agotado")), 45000);
 
-if (window.AWAYFL?.LegacyLoader) {
+function showFailure(error) {
+    if (failed) return;
+    failed = true;
+    clearTimeout(timeout);
+    console.error("AwayFL:", stage, error);
+    statusText.hidden = false;
+    statusText.textContent = "AwayFL se detuvo en: " + stage + ". ";
+    const back = document.createElement("a");
+    back.href = "/ruffle.html";
+    back.target = "_parent";
+    back.textContent = "Volver a Ruffle";
+    statusText.append(back);
+}
+
+async function checkFile(label, url) {
+    stage = label;
+    const response = await fetch(url, {method: "HEAD", redirect: "error"});
+    if (!response.ok) {
+        stage = label + " (HTTP " + response.status + ")";
+        throw new Error("Archivo no disponible");
+    }
+}
+
+async function start() {
+    await checkFile("AwayFL loader.js", "/away-player/loader.js");
+    await checkFile("AwayFL runtime.js", "/away-player/runtime.js");
+    await checkFile("cargador Flash SELoader.swf", flashBase + "SELoader.swf");
+    await checkFile("archivo Flash del juego", window.socialfrenFlashVars.swftoload);
+    stage = "carga del reproductor AwayFL";
+    await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "/away-player/loader.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+    });
     AWAYFL.LegacyLoader.init({
         width: 760,
         height: 600,
@@ -48,16 +78,21 @@ if (window.AWAYFL?.LegacyLoader) {
         runtime: ["/away-player/runtime.js"],
         binary: [{path: flashBase + "SELoader.swf", resourceType: "GAME"}]
     });
-    AWAYFL.LegacyLoader.runGame(() => {}, config => {
+    await AWAYFL.LegacyLoader.runGame(() => {}, config => {
+        stage = "arranque de ActionScript";
         const player = new AWAYFL.Player(document, config);
         player.loadAndPlay().then(() => {
-            clearTimeout(timeout);
+            if (failed) return;
             window.swfParseComplete?.();
+            clearTimeout(timeout);
             statusText.hidden = true;
-        }, showFailure);
+            stage = "ejecución de ActionScript";
+        }).catch(showFailure);
     });
-} else {
-    showFailure();
 }
+
+window.addEventListener("error", event => showFailure(event.error || event.message));
+window.addEventListener("unhandledrejection", event => showFailure(event.reason));
+start().catch(showFailure);
 </script>
 </html>
