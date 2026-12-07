@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: socialfren-prueba
+    runtime: python
+    branch: prueba
+    plan: free
+    buildCommand: >-
+      pip install -r requirements.txt gunicorn &&
+      mkdir -p web-player &&
+      npm pack @ruffle-rs/ruffle@0.8.0 --pack-destination /tmp &&
+      tar -xzf /tmp/ruffle-rs-ruffle-0.8.0.tgz --strip-components=1 -C web-player
+    startCommand: gunicorn --workers 1 --threads 1 --bind 0.0.0.0:$PORT hosted:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GAME_PASSWORD
+        sync: false
