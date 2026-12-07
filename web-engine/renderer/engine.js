@@ -119,7 +119,19 @@ function drawMapBackground() {
     const right = Math.max(...corners.map((point) => point.x));
     const top = Math.min(...corners.map((point) => point.y));
     const bottom = Math.max(...corners.map((point) => point.y));
-    ctx.drawImage(mapBackground, left, top, right - left, bottom - top);
+    const scale = Math.min(
+      (right - left) / mapBackground.naturalWidth,
+      (bottom - top) / mapBackground.naturalHeight
+    );
+    const width = mapBackground.naturalWidth * scale;
+    const height = mapBackground.naturalHeight * scale;
+    ctx.drawImage(
+      mapBackground,
+      (left + right - width) / 2,
+      (top + bottom - height) / 2,
+      width,
+      height
+    );
   } else {
     drawGround();
   }
