@@ -110,6 +110,9 @@ def new_village(race: str = "h") -> str:
         troll_buildings = {26: 289, 1: 307, 29: 291}
         troll_units = {512: 525, 516: 589}
         village["playerInfo"]["name"] = "Troll Chief"
+        # The built-in tutorial is hard-coded for human buildings (House I,
+        # Town Hall, etc.) and blocks Troll House placement at that step.
+        village["playerInfo"]["completed_tutorial"] = 1
         village["playerInfo"]["map_names"] = ["Troll World"]
         village["maps"][0]["race"] = "t"
         for item in village["maps"][0]["items"]:
