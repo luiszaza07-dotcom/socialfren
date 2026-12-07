@@ -125,6 +125,16 @@ def new_village(race: str = "h") -> str:
     print("Done.")
     return USERID
 
+def ensure_troll_tutorial_completed(USERID: str) -> None:
+    """Prevent the human-only tutorial from blocking Troll World saves."""
+    village = __saves.get(USERID)
+    if not village:
+        return
+    default_map = village["playerInfo"].get("default_map", 0)
+    if village["maps"][default_map].get("race") == "t" and village["playerInfo"].get("completed_tutorial") != 1:
+        village["playerInfo"]["completed_tutorial"] = 1
+        save_session(USERID)
+
 # Access functions
 
 def all_saves_userid() -> list:
