@@ -58,7 +58,29 @@ async function checkFile(label, url) {
     }
 }
 
+function browserHasWebGL() {
+    const canvas = document.createElement("canvas");
+    let context = null;
+    try {
+        context = canvas.getContext("webgl2") ||
+            canvas.getContext("webgl") ||
+            canvas.getContext("experimental-webgl");
+    } catch (_) {
+        return false;
+    }
+    if (!context) return false;
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+}
+
 async function start() {
+    stage = "WebGL del navegador";
+    if (!browserHasWebGL()) {
+        throw new Error(
+            "Este Chrome no ofrece WebGL. Activa ‘Usar aceleración gráfica cuando esté disponible’ en chrome://settings/system, reinicia Chrome y comprueba WebGL en get.webgl.org."
+        );
+    }
+
     const baseUrl = location.origin + "/away-player";
     const gameUrl = window.socialfrenFlashVars.swftoload;
     await checkFile("AwayFL runtime.js", baseUrl + "/runtime.js");
