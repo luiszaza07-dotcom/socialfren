@@ -3,62 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Social Empires · Motor HTML5 en prueba</title>
+  <title>Social Empires · Motor HTML5</title>
   <style>
     :root { color-scheme: dark; font-family: Arial, Helvetica, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; background: #17221a; color: #f7f1df; }
     header { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 18px; background: #293923; border-bottom: 3px solid #8c6538; }
     header strong { color: #f4d486; font-size: 18px; }
-    header a { color: #ffe7a7; }
-    .header-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
-    .mode-button { min-width:112px; padding:6px 10px; text-align:center; text-decoration:none; color:#173a16; background:#e4cf83; border:1px solid #977741; border-radius:4px; font-size:13px; }
-    .mode-button:hover { background:#f1df9e; }
-    .mode-button small { display:block; font-size:11px; }
-    .mode-button.exit { color:#592323; background:#f0dfd0; }
-    .mode-button.exit:hover { background:#f8e6d6; }
-    @media (max-width:760px) { header { flex-wrap:wrap; } .header-actions { justify-content:flex-start; } }
-    .layout { width: min(1120px, 100%); margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: minmax(0, 760px) 270px; gap: 14px; align-items: start; }
+    header a { color: #ffe7a7; margin-left: 10px; }
+    .layout { width: min(1320px, 100%); margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: minmax(0, 760px) minmax(300px, 1fr); gap: 14px; align-items: start; }
     .game-frame { width: 100%; border: 4px solid #705133; background: #669c2c; box-shadow: 0 5px 20px #0008; }
     canvas { display: block; width: 100%; height: auto; aspect-ratio: 760 / 600; cursor: crosshair; touch-action: none; }
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px; background: #30291e; border-top: 2px solid #927148; }
-    button { border: 1px solid #b69a68; border-radius: 4px; padding: 7px 11px; background: #e4c66d; color: #28200e; font-weight: 700; cursor: pointer; }
+    button, select, input { border: 1px solid #b69a68; border-radius: 4px; padding: 7px 10px; background: #e4c66d; color: #28200e; font-weight: 700; cursor: pointer; }
     button:hover { background: #f1d982; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    .quiet-button { background: #4b5b3d; color: #fff2cd; }
     #zoom-label { min-width: 48px; text-align: center; }
-    aside { border: 2px solid #705133; background: #293923; box-shadow: 0 5px 20px #0006; }
+    aside { border: 2px solid #705133; background: #293923; box-shadow: 0 5px 20px #0006; min-width: 0; }
     aside h2 { margin: 0; padding: 12px; color: #f4d486; background: #3c4d32; font-size: 16px; }
     .panel { padding: 12px; border-top: 1px solid #61704e; }
-    .resources { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .resources { display: grid; grid-template-columns: repeat(4, minmax(60px, 1fr)); gap: 7px; }
     .resource { padding: 8px; background: #1e2b1e; border: 1px solid #50603f; border-radius: 4px; }
     .resource span { color: #d7d2bc; font-size: 12px; }
-    .resource b { display: block; padding-top: 3px; color: #ffe39a; font-size: 17px; }
-    #selection { min-height: 82px; color: #e2ddcb; line-height: 1.45; }
+    .resource b { display: block; padding-top: 3px; color: #ffe39a; font-size: 16px; }
+    #selection { min-height: 52px; color: #e2ddcb; line-height: 1.45; }
     .help { color: #c5c9b7; font-size: 12px; line-height: 1.45; }
-    @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } aside { width: 100%; } }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    #catalog-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    #catalog-tabs button { padding: 6px 8px; font-size: 12px; }
+    #catalog-tabs button[aria-pressed="true"] { background: #f1d982; outline: 2px solid #fff1b1; }
+    #catalog-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; max-height: 340px; overflow: auto; }
+    .catalog-item { display: flex; align-items: center; gap: 8px; text-align: left; background: #34432d; color: #f7f1df; border-color: #61704e; min-height: 68px; }
+    .catalog-item img { width: 48px; height: 48px; object-fit: contain; background: #192519; border-radius: 3px; }
+    .catalog-item span { display: block; min-width: 0; }
+    .catalog-item b { display: block; font-size: 12px; line-height: 1.25; }
+    .catalog-item small { display: block; margin-top: 4px; color: #f1d982; font-size: 10px; font-weight: 400; }
+    #status { min-height: 20px; padding-top: 7px; color: #ffe39a; font-size: 12px; }
+    @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } .resources { grid-template-columns: repeat(2, 1fr); } #catalog-list { max-height: 260px; } }
   </style>
 </head>
 <body>
   <header>
-    <strong>Social Empires · Vista previa del motor HTML5</strong>
-    <nav class="header-actions" aria-label="Cambiar versión">
-      <span>{{ save_info.name }} · Modo nuevo</span>
-      <a class="mode-button" href="/ruffle.html"><b>ENTRAR</b><small>Clásico · Ruffle</small></a>
-      <a class="mode-button exit" href="/switch-empire.html"><b>SALIR</b><small>Cerrar sesión</small></a>
-    </nav>
+    <strong>Social Empires · Motor HTML5 nuevo</strong>
+    <span>{{ save_info.name }} · <a href="/ruffle.html">Volver a Ruffle</a><a href="/switch-empire.html">Salir</a></span>
   </header>
   <main class="layout">
     <section class="game-frame" aria-label="Mapa de la aldea">
-      <canvas id="game" width="760" height="600" aria-label="Mapa original de Social Empires"></canvas>
+      <canvas id="game" width="760" height="600" aria-label="Mapa de Social Empires"></canvas>
       <div class="toolbar">
         <button id="zoom-out" type="button" aria-label="Alejar">−</button>
         <span id="zoom-label">34%</span>
         <button id="zoom-in" type="button" aria-label="Acercar">+</button>
         <button id="center-map" type="button">Centrar mapa</button>
-        <span class="help">Rueda: zoom · arrastra: mover · clic: ver unidad o edificio</span>
+        <span class="help">Rueda: zoom · arrastra: mover vista · selecciona objeto o terreno</span>
       </div>
     </section>
     <aside>
-      <h2>Tu aldea guardada</h2>
+      <h2>Tu aldea · {{ 'Aldea Troll' if preview_data.map.race == 't' else 'Aldea' }}</h2>
       <div class="panel resources">
         <div class="resource"><span>Oro</span><b id="coins">—</b></div>
         <div class="resource"><span>Madera</span><b id="wood">—</b></div>
@@ -66,16 +68,29 @@
         <div class="resource"><span>Comida</span><b id="food">—</b></div>
       </div>
       <div class="panel">
-        <strong>Elemento seleccionado</strong>
-        <div id="selection">Haz clic en una unidad o edificio del mapa.</div>
+        <strong>Objeto seleccionado</strong>
+        <div id="selection">Elige un edificio, unidad o troll del mapa.</div>
+        <div id="selection-actions" class="toolbar-actions"></div>
+        <div id="status" role="status" aria-live="polite"></div>
       </div>
-      <div class="panel help">Esta página de prueba ya lee el mapa y los recursos de tu partida, y muestra arte extraído del juego original. Todavía no envía órdenes de movimiento ni construcción. El juego actual sigue disponible en el enlace de arriba.</div>
+      <div class="panel">
+        <strong>Construir y entrenar</strong>
+        <div id="catalog-tabs" aria-label="Catálogo">
+          <button type="button" data-filter="buildings" aria-pressed="true">Edificios</button>
+          <button type="button" data-filter="units" aria-pressed="false">Unidades</button>
+          <button type="button" data-filter="trolls" aria-pressed="false">Trolls</button>
+        </div>
+        <div id="catalog-list"></div>
+        <div class="help">Elige un edificio y toca una casilla libre para colocarlo. Para entrenar, selecciona un cuartel y luego su unidad.</div>
+      </div>
+      <div class="panel help">El motor usa los datos de tu partida. Ruffle sigue disponible desde el enlace superior.</div>
     </aside>
   </main>
   <script>
     window.SOCIALFREN_PREVIEW = {
       response: {{ preview_data | tojson }},
-      definitions: {{ definitions | tojson }}
+      definitions: {{ definitions | tojson }},
+      catalog: {{ catalog | tojson }}
     };
   </script>
   <script type="module" src="/engine-assets/renderer/engine.js"></script>
