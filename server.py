@@ -14,7 +14,7 @@ from get_game_config import get_game_config, patch_game_config
 
 print (" [+] Loading players...")
 from get_player_info import get_player_info, get_neighbor_info
-from sessions import load_saved_villages, all_saves_userid, all_saves_info, save_info, new_village, fb_friends_str
+from sessions import load_saved_villages, all_saves_userid, all_saves_info, save_info, new_village, fb_friends_str, ensure_troll_tutorial_completed
 load_saved_villages()
 
 print (" [+] Loading server...")
@@ -72,6 +72,7 @@ def play():
         return redirect("/")
     
     USERID = session['USERID']
+    ensure_troll_tutorial_completed(USERID)
     GAMEVERSION = session['GAMEVERSION']
     print("[PLAY] USERID:", USERID)
     print("[PLAY] GAMEVERSION:", GAMEVERSION)
@@ -90,6 +91,7 @@ def ruffle():
         return redirect("/")
     
     USERID = session['USERID']
+    ensure_troll_tutorial_completed(USERID)
     GAMEVERSION = session['GAMEVERSION']
     print("[RUFFLE] USERID:", USERID)
     print("[RUFFLE] GAMEVERSION:", GAMEVERSION)
