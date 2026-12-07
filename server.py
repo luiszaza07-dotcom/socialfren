@@ -134,17 +134,40 @@ def engine_preview():
 
     USERID = session['USERID']
     response = get_player_info(USERID)
-    item_ids = {str(row[0]) for row in response.get("map", {}).get("items", []) if row}
-    item_ids.add("1000")  # Original 20x20 parcel artwork, drawn under the saved items.
+    map_data = response.get("map", {})
+    map_item_ids = {str(row[0]) for row in map_data.get("items", []) if row}
+    map_item_ids.add("1000")
+    map_race = str(map_data.get("race", "h"))
+    all_items = get_game_config().get("items", [])
+    trained_ids = {
+        str(item.get("trains", "0"))
+        for item in all_items
+        if str(item.get("race", "")) == map_race and str(item.get("trains", "0")) not in ("", "0")
+    }
+    public_fields = (
+        "id", "name", "type", "race", "in_store", "category_id", "subcategory_id",
+        "subcat_functional", "img_name", "width", "height", "cost", "cost_type",
+        "collect", "collect_type", "collect_xp", "activation", "attack", "defense",
+        "life", "velocity", "attack_range", "attack_interval", "population",
+        "trains", "upgrades_to", "min_level", "unit_capacity",
+    )
+    catalog = [
+        {key: item.get(key) for key in public_fields}
+        for item in all_items
+        if str(item.get("type", "")) in ("b", "u")
+        and str(item.get("race", "")) in (map_race, "n", "e")
+        and (
+            str(item.get("in_store", "0")) not in ("", "0")
+            or str(item.get("id")) in map_item_ids
+            or str(item.get("id")) in trained_ids
+        )
+    ]
+    catalog_ids = {str(item["id"]) for item in catalog}
+    catalog_ids.update(map_item_ids)
     definitions = {
-        str(item.get("id")): {
-            "name": item.get("name", ""),
-            "img_name": item.get("img_name", ""),
-            "width": int(item.get("width", 1) or 1),
-            "height": int(item.get("height", 1) or 1),
-        }
-        for item in get_game_config().get("items", [])
-        if str(item.get("id")) in item_ids
+        str(item.get("id")): {key: item.get(key) for key in public_fields}
+        for item in all_items
+        if str(item.get("id")) in catalog_ids
     }
     # The replacement renderer only needs the public player/map portion of this response.
     preview_data = {
@@ -156,8 +179,129 @@ def engine_preview():
         save_info=save_info(USERID),
         preview_data=preview_data,
         definitions=definitions,
+        catalog=catalog,
     )
 
+
+@app.route("/engine-command", methods=["POST"])
+def engine_command():
+    """Apply a small set of normal game orders from the HTML5 engine."""
+    if "USERID" not in session or session["USERID"] not in all_saves_userid():
+        return ({"error": "Inicia sesión para usar el motor nuevo."}, 401)
+
+    user_id = session["USERID"]
+    body = request.get_json(silent=True) or {}
+    action = str(body.get("action", ""))
+    try:
+        response = get_player_info(user_id)
+        map_data = response.get("map", {})
+        town_id = int(map_data.get("id", 0))
+        items = get_game_config().get("items", [])
+        by_id = {int(item["id"]): item for item in items if str(item.get("id", "")).isdigit()}
+        saved_items = map_data.get("items", [])
+        item_id = int(body.get("item_id", 0))
+        x = int(body.get("x", 0))
+        y = int(body.get("y", 0))
+        definition = by_id.get(item_id)
+
+        def reject(message, status=400):
+            return ({"error": message}, status)
+
+        def saved_at(item_x, item_y, wanted_id=None):
+            return next((row for row in saved_items
+                if len(row) >= 3 and int(row[1]) == item_x and int(row[2]) == item_y
+                and (wanted_id is None or int(row[0]) == wanted_id)), None)
+
+        def has_funds(item):
+            cost = int(float(item.get("cost", 0) or 0))
+            kind = str(item.get("cost_type", ""))
+            field = {"g": "coins", "w": "wood", "s": "stone", "f": "food"}.get(kind)
+            if kind == "c":
+                return int(response.get("playerInfo", {}).get("cash", 0) or 0) >= cost
+            return field is not None and int(map_data.get(field, 0) or 0) >= cost
+
+        def footprint_clear(item, px, py, moving=None):
+            width = max(1, int(float(item.get("width", 1) or 1)))
+            height = max(1, int(float(item.get("height", 1) or 1)))
+            cells = [(cx, cy) for cy in range(py - height + 1, py + 1)
+                     for cx in range(px - width + 1, px + 1)]
+            expansions = {int(value) for value in map_data.get("expansions", [])}
+            for cx, cy in cells:
+                if cx < 0 or cy < 0 or cx >= 100 or cy >= 100:
+                    return False
+                expansion = (cx // 20) + 5 * (cy // 20) + 1
+                if expansion not in expansions:
+                    return False
+            for row in saved_items:
+                if len(row) < 3 or (moving is not None and row is moving):
+                    continue
+                other = by_id.get(int(row[0]))
+                if not other:
+                    continue
+                ow = max(1, int(float(other.get("width", 1) or 1)))
+                oh = max(1, int(float(other.get("height", 1) or 1)))
+                for cx, cy in cells:
+                    if int(row[1]) - ow + 1 <= cx <= int(row[1]) and int(row[2]) - oh + 1 <= cy <= int(row[2]):
+                        return False
+            return True
+
+        if not definition:
+            return reject("No encontramos ese objeto en el catálogo.")
+        if action == "build":
+            if str(definition.get("type")) != "b" or str(definition.get("race")) != str(map_data.get("race", "h")):
+                return reject("Ese edificio no pertenece a esta aldea.")
+            if str(definition.get("in_store", "0")) in ("", "0") or not has_funds(definition):
+                return reject("El edificio no está disponible o faltan recursos.")
+            if not footprint_clear(definition, x, y):
+                return reject("El espacio está ocupado o queda fuera de tu terreno.")
+            cmd, args = Constant.CMD_BUY, [item_id, x, y, 0, town_id, 0, 1, "b"]
+        elif action == "train":
+            building_x, building_y = int(body.get("building_x", -1)), int(body.get("building_y", -1))
+            building_id = int(body.get("building_id", 0))
+            building_row = saved_at(building_x, building_y, building_id)
+            building = by_id.get(building_id)
+            if not building_row or not building or str(building.get("type")) != "b":
+                return reject("Selecciona un cuartel válido antes de entrenar.")
+            if str(definition.get("type")) != "u" or str(definition.get("race")) != str(map_data.get("race", "h")):
+                return reject("Esa unidad no pertenece a esta aldea.")
+            if str(building.get("trains", "0")) != str(item_id) or not has_funds(definition):
+                return reject("Este edificio no entrena esa unidad o faltan recursos.")
+            if not footprint_clear(definition, x, y):
+                return reject("El lugar de salida está ocupado o fuera de tu terreno.")
+            cmd, args = Constant.CMD_BUY, [item_id, x, y, 0, town_id, 0, 1, "u"]
+        elif action == "move":
+            old_x, old_y = int(body.get("from_x", -1)), int(body.get("from_y", -1))
+            row = saved_at(old_x, old_y, item_id)
+            if not row:
+                return reject("No encontramos la unidad en la posición seleccionada.")
+            if not footprint_clear(definition, x, y, moving=row):
+                return reject("El destino está ocupado o fuera de tu terreno.")
+            cmd, args = Constant.CMD_MOVE, [old_x, old_y, item_id, x, y, 0, town_id, "HTML5"]
+        elif action == "collect":
+            row = saved_at(x, y, item_id)
+            if not row or int(float(definition.get("collect", 0) or 0)) <= 0:
+                return reject("Este objeto no tiene recursos para recoger.")
+            cmd, args = Constant.CMD_COLLECT, [x, y, town_id, item_id, 0, 1, 0]
+        elif action == "rotate":
+            row = saved_at(x, y, item_id)
+            if not row:
+                return reject("No encontramos ese objeto en el mapa.")
+            orientation = (int(row[3] if len(row) > 3 else 0) + 1) % 4
+            cmd, args = Constant.CMD_ORIENT, [x, y, orientation, town_id]
+        elif action == "sell":
+            row = saved_at(x, y, item_id)
+            if not row:
+                return reject("No encontramos ese objeto en el mapa.")
+            cmd, args = Constant.CMD_SELL, [x, y, item_id, town_id, 0, "HTML5"]
+        else:
+            return reject("Esa orden todavía no está disponible en el motor nuevo.")
+        command(user_id, {
+            "ts": timestamp_now(), "first_number": 0, "accessToken": "html5",
+            "tries": 0, "publishActions": 1, "commands": [{"cmd": cmd, "args": args}],
+        })
+        return ({"ok": True}, 200)
+    except (TypeError, ValueError, KeyError, IndexError) as error:
+        return ({"error": "No se pudo aplicar la orden: " + str(error)}, 400)
 
 
 @app.route("/new.html")
