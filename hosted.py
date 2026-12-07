@@ -6,10 +6,11 @@ from flask import Response, redirect, request, send_from_directory
 
 from server import ASSETS_DIR, app
 
-app.secret_key = os.environ["SECRET_KEY"]
-password = os.environ["GAME_PASSWORD"].encode()
-if not app.secret_key or not password:
-    raise RuntimeError("Set SECRET_KEY and GAME_PASSWORD before starting the web server.")
+password = os.environ.get("GAME_PASSWORD", "").encode()
+secret_key = os.environ.get("SECRET_KEY") or os.environ.get("GAME_PASSWORD")
+if not password or not secret_key:
+    raise RuntimeError("Set GAME_PASSWORD in the Render environment before starting the web server.")
+app.secret_key = secret_key
 app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
 
