@@ -155,7 +155,7 @@ def engine_preview():
         {key: item.get(key) for key in public_fields}
         for item in all_items
         if str(item.get("type", "")) in ("b", "u")
-        and str(item.get("race", "")) in (map_race, "n", "e")
+        and str(item.get("race", "")) in (map_race, "n", "e", "t")
         and (
             str(item.get("in_store", "0")) not in ("", "0")
             or str(item.get("id")) in map_item_ids
