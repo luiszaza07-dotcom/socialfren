@@ -96,7 +96,7 @@ def load_saved_villages():
 
 # New village
 
-def new_village() -> str:
+def new_village(race: str = "h") -> str:
     # Generate USERID
     USERID: str = str(uuid.uuid4())
     assert USERID not in all_userid()
@@ -106,6 +106,14 @@ def new_village() -> str:
     village["version"] = version_code
     village["playerInfo"]["pid"] = USERID
     village["maps"][0]["timestamp"] = timestamp_now()
+    if race == "t":
+        troll_buildings = {26: 289, 1: 307, 29: 291}
+        troll_units = {512: 525, 516: 589}
+        village["playerInfo"]["name"] = "Troll Chief"
+        village["playerInfo"]["map_names"] = ["Troll World"]
+        village["maps"][0]["race"] = "t"
+        for item in village["maps"][0]["items"]:
+            item[0] = troll_buildings.get(item[0], troll_units.get(item[0], item[0]))
     village["privateState"]["dartsRandomSeed"] = abs(int((2**16 - 1) * random.random()))
     # Memory saves
     __saves[USERID] = village

@@ -102,6 +102,12 @@ def new():
     session['GAMEVERSION'] = "SocialEmpires0926bsec.swf"
     return redirect("play.html")
 
+@app.route("/new-troll.html")
+def new_troll():
+    session['USERID'] = new_village("t")
+    session['GAMEVERSION'] = "SocialEmpires0926bsec.swf"
+    return redirect("play.html")
+
 @app.route("/crossdomain.xml")
 def crossdomain():
     return send_from_directory(STUB_DIR, "crossdomain.xml")
