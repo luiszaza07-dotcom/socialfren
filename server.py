@@ -42,22 +42,37 @@ print (" [+] Configuring server routes...")
 
 @app.route("/", methods=['GET', 'POST'])
 def login():
-    # Log out previous session
-    session.pop('USERID', default=None)
-    session.pop('GAMEVERSION', default=None)
     # Reload saves. Allows saves modification without server reset
     load_saved_villages()
     # If logging in, set session USERID, and go to play
     if request.method == 'POST':
-        session['USERID'] = request.form['USERID']
-        session['GAMEVERSION'] = request.form['GAMEVERSION']
+        userid = request.form.get('USERID', '')
+        gameversion = request.form.get('GAMEVERSION', 'SocialEmpires0926bsec.swf')
+        if userid not in all_saves_userid():
+            return redirect("/")
+        session['USERID'] = userid
+        session['GAMEVERSION'] = gameversion
+        session.permanent = True
         print("[LOGIN] USERID:", request.form['USERID'])
         print("[LOGIN] GAMEVERSION:", request.form['GAMEVERSION'])
         return redirect("/play.html")
     # Login page
     if request.method == 'GET':
         saves_info = all_saves_info()
-        return render_template("login.html", saves_info=saves_info, version=version_name)
+        current_userid = session.get('USERID')
+        current_save = None
+        if current_userid in all_saves_userid():
+            current_save = save_info(current_userid)
+        else:
+            session.pop('USERID', None)
+            session.pop('GAMEVERSION', None)
+        return render_template("login.html", saves_info=saves_info, current_save=current_save, version=version_name)
+
+@app.route("/switch-empire.html")
+def switch_empire():
+    session.pop('USERID', None)
+    session.pop('GAMEVERSION', None)
+    return redirect("/")
 
 @app.route("/play.html")
 def play():
@@ -102,12 +117,14 @@ def ruffle():
 def new():
     session['USERID'] = new_village()
     session['GAMEVERSION'] = "SocialEmpires0926bsec.swf"
+    session.permanent = True
     return redirect("play.html")
 
 @app.route("/new-troll.html")
 def new_troll():
     session['USERID'] = new_village("t")
     session['GAMEVERSION'] = "SocialEmpires0926bsec.swf"
+    session.permanent = True
     return redirect("play.html")
 
 @app.route("/crossdomain.xml")
