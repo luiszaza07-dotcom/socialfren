@@ -14,7 +14,7 @@ function tileKey(x, y) {
  * Item tuple layout is taken from Base.processMap in the original SWF:
  * [id, x, y, orientation, activation, collectedAt, extras, dynamicData].
  */
-export function readWorldResponse(response) {
+export function readWorldResponse(response, definitions = new Map()) {
   if (!response || typeof response !== "object" || !response.map) {
     throw new TypeError("Expected a Social Empires player response with map data");
   }
@@ -52,6 +52,7 @@ export function readWorldResponse(response) {
         })),
     },
     privateState: response.privateState || {},
+    definitions,
   };
 }
 
@@ -125,8 +126,9 @@ export function checkPlacement(world, definition, x, y, orientation = 0) {
 
   const occupied = new Set();
   for (const placed of world.map.items) {
-    const placedDefinition =
-      world.definitions && world.definitions.get(placed.id);
+    const placedDefinition = world.definitions instanceof Map
+      ? world.definitions.get(placed.id)
+      : world.definitions && world.definitions[placed.id];
     if (!placedDefinition) continue;
     for (const cell of footprintFor(placed, placedDefinition)) {
       occupied.add(tileKey(cell.x, cell.y));
