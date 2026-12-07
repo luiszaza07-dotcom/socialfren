@@ -390,6 +390,12 @@ def crossdomain():
 def images(path):
     return send_from_directory(TEMPLATES_DIR + "/img", path)
 
+@app.route("/map-art/<path:path>")
+def map_art(path):
+    if path not in {f"mapa{index}.jpg" for index in range(1, 6)}:
+        return ("", 404)
+    return send_from_directory(os.path.join(ASSETS_DIR, "images_new"), path)
+
 @app.route("/engine-assets/<path:path>")
 def engine_assets(path):
     return send_from_directory(os.path.join(BASE_DIR, "web-engine"), path)
