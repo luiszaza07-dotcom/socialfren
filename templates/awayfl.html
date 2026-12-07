@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Socialfren · AwayFL</title>
+<style>
+body { margin: 0; background: #669c2c; }
+#status { position: fixed; inset: auto 1rem 1rem; z-index: 10; padding: .6rem; background: white; font: 15px sans-serif; }
+</style>
+<div id="splash__image"><div id="progress__root"><div id="progress__line"></div></div></div>
+<p id="status" role="status">Cargando AwayFL…</p>
+<script src="/away-player/loader.js"></script>
+<script>
+const statusText = document.getElementById("status");
+const staticUrl = location.origin + "/default01.static.socialpointgames.com/static/socialempires/";
+const flashBase = staticUrl + "flash/";
+window.socialfrenFlashVars = Object.freeze({
+    swftoload: flashBase + {{ game_version | tojson }},
+    staticUrl,
+    dynamicUrl: location.origin + "/dynamic.flash1.dev.socialpoint.es/appsfb/socialempiresdev/srvempires/",
+    fb_sig_user: {{ userid | tojson }},
+    serverTime: {{ server_time | tojson }},
+    friendsInfo: {{ friends | tojson }},
+    user_key: "123456789",
+    spdebug: "notnull",
+    skiphash12341: "notnull",
+    language: "en",
+    sex: "m",
+    dailyBonus: "0",
+    forceSyncError: "1",
+    forceAttackReload: "0",
+    forceQuestReload: "0"
+});
+
+const showFailure = () => {
+    statusText.hidden = false;
+    statusText.textContent = "AwayFL no pudo iniciar el juego.";
+};
+const timeout = setTimeout(showFailure, 45000);
+window.addEventListener("error", showFailure);
+window.addEventListener("unhandledrejection", showFailure);
+
+if (window.AWAYFL?.LegacyLoader) {
+    AWAYFL.LegacyLoader.init({
+        width: 760,
+        height: 600,
+        backgroundColor: "#669c2c",
+        baseUrl: location.origin + "/away-player",
+        runtime: ["/away-player/runtime.js"],
+        binary: [{path: flashBase + "SELoader.swf", resourceType: "GAME"}]
+    });
+    AWAYFL.LegacyLoader.runGame(() => {}, config => {
+        const player = new AWAYFL.Player(document, config);
+        player.loadAndPlay().then(() => {
+            clearTimeout(timeout);
+            window.swfParseComplete?.();
+            statusText.hidden = true;
+        }, showFailure);
+    });
+} else {
+    showFailure();
+}
+</script>
+</html>

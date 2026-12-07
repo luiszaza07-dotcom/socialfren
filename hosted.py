@@ -1,11 +1,13 @@
 """Single-owner web deployment of the Socialfren test server."""
 import hmac
+import json
 import os
 from datetime import timedelta
 
-from flask import redirect, render_template_string, request, send_from_directory, session
+from flask import redirect, render_template, render_template_string, request, send_from_directory, session
 
-from server import ASSETS_DIR, app
+from server import ASSETS_DIR, app, timestamp_now
+from sessions import all_saves_userid, fb_friends_str
 
 password = os.environ.get("GAME_PASSWORD", "").encode()
 secret_key = os.environ.get("SECRET_KEY") or os.environ.get("GAME_PASSWORD")
@@ -63,3 +65,22 @@ def player_runtime(filename):
 @app.context_processor
 def local_player_script():
     return {"player_script": "/player/ruffle.js"}
+
+
+@app.route("/awayfl-frame.html")
+def awayfl_frame():
+    userid = session.get("USERID")
+    if userid not in all_saves_userid():
+        return redirect("/")
+    game_version = session.get("GAMEVERSION", "SocialEmpires0926bsec.swf")
+    if game_version not in {"SocialEmpires0926bsec.swf", "SocialEmpires1.1.5sec.swf", "SocialEmpires1.4.07sec.swf"}:
+        return "Versión no disponible para AwayFL.", 400
+    return render_template(
+        "awayfl.html", userid=userid, game_version=game_version,
+        server_time=timestamp_now(), friends=json.dumps(fb_friends_str(userid)),
+    )
+
+
+@app.route("/away-player/<path:filename>")
+def away_player_runtime(filename):
+    return send_from_directory("away-player", filename)
