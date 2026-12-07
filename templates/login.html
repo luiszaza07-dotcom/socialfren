@@ -37,7 +37,16 @@
 						&nbsp; <a href="/switch-empire.html">Cambiar de aldea</a>
 					</div>
 					{% endif %}
-					{% if saves_info and not current_save %}
+					{% if not current_save %}
+                    <form method="post" style="margin-bottom: 18px;">
+                        <label for="empire-name"><b>Entrar a mi imperio</b></label>
+                        <p>Escribe el nombre de tu aldea guardada.</p>
+                        <input id="empire-name" name="EMPIRE_NAME" type="text" required>
+                        <button type="submit">Entrar</button>
+                        {% if login_error %}<p role="alert">{{ login_error }}</p>{% endif %}
+                    </form>
+                    {% endif %}
+                    {% if saves_info and not current_save %}
 					<form method="post">
 						<!-- VILLAGE SELECTION -->
 						<b>Select a village</b>

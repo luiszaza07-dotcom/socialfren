@@ -48,13 +48,26 @@ def login():
     if request.method == 'POST':
         userid = request.form.get('USERID', '')
         gameversion = request.form.get('GAMEVERSION', 'SocialEmpires0926bsec.swf')
+        if 'EMPIRE_NAME' in request.form:
+            name = request.form['EMPIRE_NAME'].strip().casefold()
+            matches = [
+                save['userid'] for save in all_saves_info()
+                if name and save['name'].strip().casefold() == name
+            ]
+            if len(matches) != 1:
+                session['empire_login_error'] = (
+                    'Hay varias aldeas con ese nombre. Elige la tuya en la lista.'
+                    if matches else 'No encontramos una aldea guardada con ese nombre.'
+                )
+                return redirect("/")
+            userid = matches[0]
         if userid not in all_saves_userid():
             return redirect("/")
         session['USERID'] = userid
         session['GAMEVERSION'] = gameversion
         session.permanent = True
-        print("[LOGIN] USERID:", request.form['USERID'])
-        print("[LOGIN] GAMEVERSION:", request.form['GAMEVERSION'])
+        print("[LOGIN] USERID:", userid)
+        print("[LOGIN] GAMEVERSION:", gameversion)
         return redirect("/play.html")
     # Login page
     if request.method == 'GET':
@@ -66,7 +79,7 @@ def login():
         else:
             session.pop('USERID', None)
             session.pop('GAMEVERSION', None)
-        return render_template("login.html", saves_info=saves_info, current_save=current_save, version=version_name)
+        return render_template("login.html", saves_info=saves_info, current_save=current_save, version=version_name, login_error=session.pop('empire_login_error', None))
 
 @app.route("/switch-empire.html")
 def switch_empire():
