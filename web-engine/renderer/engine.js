@@ -13,12 +13,15 @@ const catalog = Array.isArray(input.catalog) ? input.catalog : [];
 const world = readWorldResponse(input.response, input.definitions);
 const definitions = input.definitions || {};
 const images = new Map();
+const trollFighterFrames = [];
+const trollAttackStarts = new Map();
 const camera = { zoom: 0.34, x: 0, y: 0 };
 let hitRects = [];
 let drag = null;
 let selected = null;
 let placement = null;
 let moveMode = false;
+let attackMode = false;
 let filter = "buildings";
 let gridVisible = true;
 
@@ -184,7 +187,17 @@ function drawFallback(item, definition, point) {
 
 function drawItem(item, definition) {
   const point = tileToLocal(item.x, item.y);
-  const image = images.get(String(item.id));
+  const animationKey = `${item.id}:${item.x}:${item.y}`;
+  const attackStart = trollAttackStarts.get(animationKey);
+  let image = images.get(String(item.id));
+  if (Number(item.id) === 50032 && trollFighterFrames.length) {
+    if (attackStart !== undefined && performance.now() - attackStart < 720) {
+      image = trollFighterFrames[1 + Math.floor((performance.now() - attackStart) / 120) % 6];
+    } else {
+      if (attackStart !== undefined) trollAttackStarts.delete(animationKey);
+      image = trollFighterFrames[0];
+    }
+  }
   let x, y, width, height;
   if (image && image.complete && image.naturalWidth) {
     const footprintWidth = Math.max(1, Number(definition.width || 1));
@@ -203,6 +216,17 @@ function drawItem(item, definition) {
     x = point.x - width / 2;
     y = point.y - height;
     drawFallback(item, definition, point);
+  }
+  if (definition.type === "u" && Number(definition.life || 0) > 0) {
+    const maxHealth = Math.max(1, Number(definition.life));
+    const health = Math.max(0, Math.min(maxHealth, Number(item.html5Health ?? item.dynamicData?.html5_hp ?? maxHealth)));
+    const barWidth = Math.min(width, 72);
+    const barX = point.x - barWidth / 2;
+    const barY = point.y - height - 8;
+    ctx.fillStyle = "#241b17";
+    ctx.fillRect(barX, barY, barWidth, 6);
+    ctx.fillStyle = health / maxHealth > 0.5 ? "#68c64a" : health / maxHealth > 0.25 ? "#e5bd43" : "#d64b3d";
+    ctx.fillRect(barX + 1, barY + 1, (barWidth - 2) * health / maxHealth, 4);
   }
   hitRects.push({ item, definition, x, y, width, height });
 }
@@ -263,10 +287,36 @@ function apiAction(action, fields) {
   }).then(async (response) => {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "No se pudo aplicar la orden.");
-    setStatus("Orden guardada. Actualizando mapa…");
-    window.location.reload();
+    setStatus(result.message || "Orden guardada. Actualizando mapa…");
+    if (result.animation === "troll-peleador") playTrollAttack(fields.attacker_x, fields.attacker_y);
+    window.setTimeout(() => window.location.reload(), action === "attack" && result.animation ? 850 : 500);
   }).catch((error) => {
     setStatus(error.message);
+  });
+}
+
+function playTrollAttack(x, y) {
+  if (!trollFighterFrames.length) return;
+  const key = `50032:${x}:${y}`;
+  trollAttackStarts.set(key, performance.now());
+  const started = performance.now();
+  function animate(now) {
+    draw();
+    if (now - started < 720) window.requestAnimationFrame(animate);
+    else {
+      trollAttackStarts.delete(key);
+      draw();
+    }
+  }
+  window.requestAnimationFrame(animate);
+}
+
+function loadSprite(url) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = url;
   });
 }
 
@@ -283,6 +333,7 @@ function showSelection(found) {
   selected = found || null;
   placement = null;
   moveMode = false;
+  attackMode = false;
   selectionActions.replaceChildren();
   if (!found) {
     selection.textContent = "Elige un edificio, unidad o troll del mapa.";
@@ -292,11 +343,13 @@ function showSelection(found) {
   }
   const { item, definition } = found;
   const kind = definition.type === "u" ? "Unidad" : "Edificio";
+  const maxHealth = Number(definition.life || 0);
+  const currentHealth = Math.max(0, Math.min(maxHealth, Number(item.html5Health ?? item.dynamicData?.html5_hp ?? maxHealth)));
   const details = [
     kind,
     `Id: ${item.id}`,
     `Casilla: ${item.x}, ${item.y}`,
-    `Vida: ${definition.life || "—"}`,
+    `Vida: ${maxHealth ? `${currentHealth}/${maxHealth}` : "—"}`,
     `Ataque: ${definition.attack || 0}`,
   ];
   if (definition.type === "b" && Number(definition.collect || 0) > 0) {
@@ -304,6 +357,14 @@ function showSelection(found) {
   }
   if (definition.race === "t" || /troll|trol/i.test(definition.name || "")) details.push("Ejército Troll");
   selection.textContent = `${definition.name || "Objeto"} · ${details.join(" · ")}`;
+  if (definition.type === "u" && String(definition.race) === String(world.map.race)) {
+    addActionButton("Atacar", () => {
+      placement = null;
+      moveMode = false;
+      attackMode = true;
+      setStatus("Toca una unidad enemiga o un troll. Si está lejos, tu unidad se acercará.");
+    });
+  }
   if (definition.type === "u") {
     addActionButton("Mover", () => {
       placement = null;
@@ -473,7 +534,23 @@ canvas.addEventListener("pointerup", (event) => {
       map.x >= rect.x && map.x <= rect.x + rect.width &&
       map.y >= rect.y && map.y <= rect.y + rect.height
     );
-    if (found) {
+    if (attackMode && selected) {
+      if (found) {
+        const attacker = selected;
+        attackMode = false;
+        apiAction("attack", {
+          item_id: attacker.item.id,
+          attacker_x: attacker.item.x,
+          attacker_y: attacker.item.y,
+          target_id: found.item.id,
+          target_x: found.item.x,
+          target_y: found.item.y,
+        });
+      } else {
+        attackMode = false;
+        setStatus("No hay una unidad enemiga en ese punto. Selecciona un troll o enemigo.");
+      }
+    } else if (found) {
       showSelection(found);
       setStatus("");
     } else if (placement) {
@@ -606,6 +683,14 @@ await Promise.all([
     { id: item.id, name: (definitions[item.id] || {}).img_name || "" },
   ])).values()].map((item) => loadImage(item.id, item.name)),
 ]);
+if (world.map.items.some((item) => Number(item.id) === 50032)) {
+  const names = ["idle", "attack-01", "attack-02", "attack-03", "attack-04", "attack-05", "attack-06"];
+  const loaded = await Promise.all(names.map((name) => loadSprite(`/img/troll-peleador-${name}.png`)));
+  if (loaded.every(Boolean)) {
+    trollFighterFrames.push(...loaded);
+    images.set("50032", trollFighterFrames[0]);
+  }
+}
 resizeCanvas();
 centerCamera();
 

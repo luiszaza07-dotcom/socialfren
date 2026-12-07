@@ -14,7 +14,7 @@ from get_game_config import get_game_config, patch_game_config
 
 print (" [+] Loading players...")
 from get_player_info import get_player_info, get_neighbor_info
-from sessions import load_saved_villages, all_saves_userid, all_saves_info, save_info, new_village, fb_friends_str, ensure_troll_tutorial_completed
+from sessions import load_saved_villages, all_saves_userid, all_saves_info, save_info, new_village, fb_friends_str, ensure_troll_tutorial_completed, save_session
 load_saved_villages()
 
 print (" [+] Loading server...")
@@ -245,6 +245,7 @@ def engine_command():
                         return False
             return True
 
+        result_message = "Orden guardada."
         if not definition:
             return reject("No encontramos ese objeto en el catálogo.")
         if action == "build":
@@ -277,6 +278,69 @@ def engine_command():
             if not footprint_clear(definition, x, y, moving=row):
                 return reject("El destino está ocupado o fuera de tu terreno.")
             cmd, args = Constant.CMD_MOVE, [old_x, old_y, item_id, x, y, 0, town_id, "HTML5"]
+        elif action == "attack":
+            attacker_x = int(body.get("attacker_x", -1))
+            attacker_y = int(body.get("attacker_y", -1))
+            target_id = int(body.get("target_id", 0))
+            target_x = int(body.get("target_x", -1))
+            target_y = int(body.get("target_y", -1))
+            attacker_row = saved_at(attacker_x, attacker_y, item_id)
+            target_row = saved_at(target_x, target_y, target_id)
+            target = by_id.get(target_id)
+            race = str(map_data.get("race", "h"))
+            if not attacker_row or str(definition.get("type")) != "u" or str(definition.get("race")) != race:
+                return reject("Selecciona una unidad de tu aldea para atacar.")
+            if not target_row or not target or str(target.get("type")) != "u" or str(target.get("race")) == race:
+                return reject("Selecciona un troll o unidad enemiga del mapa.")
+            attack_power = int(float(definition.get("attack", 0) or 0))
+            if attack_power <= 0:
+                return reject("Esta unidad no tiene ataque.")
+            damage = max(1, attack_power - int(float(target.get("defense", 0) or 0)))
+            max_health = max(1, int(float(target.get("life", 0) or 0)))
+            distance = max(abs(attacker_x - target_x), abs(attacker_y - target_y))
+            attack_range = max(1, int(float(definition.get("attack_range", 1) or 1)))
+            if distance > attack_range:
+                step_x = 0 if target_x == attacker_x else (1 if target_x > attacker_x else -1)
+                step_y = 0 if target_y == attacker_y else (1 if target_y > attacker_y else -1)
+                candidates = [
+                    (attacker_x + step_x, attacker_y + step_y),
+                    (attacker_x + step_x, attacker_y),
+                    (attacker_x, attacker_y + step_y),
+                    (attacker_x + step_x, attacker_y - step_y),
+                    (attacker_x - step_x, attacker_y + step_y),
+                ]
+                destination = next(
+                    ((px, py) for px, py in candidates
+                     if (px, py) != (attacker_x, attacker_y)
+                     and footprint_clear(definition, px, py, moving=attacker_row)),
+                    None,
+                )
+                if destination is None:
+                    return reject("No hay una casilla libre para acercar la unidad al objetivo.")
+                cmd, args = Constant.CMD_MOVE, [
+                    attacker_x, attacker_y, item_id, destination[0], destination[1], 0, town_id, "HTML5 attack",
+                ]
+                result_message = "La unidad avanzó hacia el objetivo. Vuelve a pulsar Atacar para golpear."
+            else:
+                current_health = max(0, int(float(target_row[8] if len(target_row) > 8 else max_health)))
+                remaining_health = current_health - damage
+                if remaining_health <= 0:
+                    command(user_id, {
+                        "ts": timestamp_now(), "first_number": 0, "accessToken": "html5",
+                        "tries": 0, "publishActions": 1,
+                        "commands": [{"cmd": Constant.CMD_KILL, "args": [target_x, target_y, target_id, town_id, "u"]}],
+                    })
+                    animation = "troll-peleador" if str(definition.get("img_name", "")) == "trol8" else None
+                    return ({"ok": True, "animation": animation, "message": f"{target.get('name', 'El enemigo')} fue derrotado."}, 200)
+                while len(target_row) <= 7:
+                    target_row.append([] if len(target_row) == 6 else {})
+                if len(target_row) <= 8:
+                    target_row.append(remaining_health)
+                else:
+                    target_row[8] = remaining_health
+                save_session(user_id)
+                animation = "troll-peleador" if str(definition.get("img_name", "")) == "trol8" else None
+                return ({"ok": True, "animation": animation, "message": f"Golpe acertado: {remaining_health}/{max_health} de vida restante."}, 200)
         elif action == "collect":
             row = saved_at(x, y, item_id)
             if not row or int(float(definition.get("collect", 0) or 0)) <= 0:
@@ -299,7 +363,7 @@ def engine_command():
             "ts": timestamp_now(), "first_number": 0, "accessToken": "html5",
             "tries": 0, "publishActions": 1, "commands": [{"cmd": cmd, "args": args}],
         })
-        return ({"ok": True}, 200)
+        return ({"ok": True, "message": result_message}, 200)
     except (TypeError, ValueError, KeyError, IndexError) as error:
         return ({"error": "No se pudo aplicar la orden: " + str(error)}, 400)
 

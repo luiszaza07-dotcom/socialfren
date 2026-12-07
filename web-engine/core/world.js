@@ -48,6 +48,7 @@ export function readWorldResponse(response, definitions = new Map()) {
           extras: Array.isArray(row[6]) ? row[6] : [],
           dynamicData:
             row[7] && typeof row[7] === "object" ? row[7] : {},
+          html5Health: row.length > 8 ? asNumber(row[8], NaN) : NaN,
           raw: row.slice(),
         })),
     },
