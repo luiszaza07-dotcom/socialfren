@@ -386,9 +386,13 @@ for (const key of ["coins", "wood", "stone", "food"]) {
 }
 
 renderCatalog();
+const mapArt = [...new Map(world.map.items.map((item) => [
+  String(item.id),
+  { id: item.id, name: (definitions[item.id] || {}).img_name || "" },
+])).values()];
 await Promise.all([
   loadImage("ground", "terreno"),
-  ...world.map.items.map((item) => loadImage(item.id, (definitions[item.id] || {}).img_name || "")),
+  ...mapArt.map((item) => loadImage(item.id, item.name)),
 ]);
 resizeCanvas();
 centerCamera();
