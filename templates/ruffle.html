@@ -15,7 +15,7 @@
         <!-- SESSION HEADER -->
         <div id="header" style="width: 760px; margin-top: 50px;">
             <div id="session" style="float: right;">
-                <p style="display:inline">Logged in as <b>{{save_info.name}}</b> lvl {{save_info.level}} (<a href="/">logout</a>)</p>
+                <p style="display:inline">Logged in as <b>{{save_info.name}}</b> lvl {{save_info.level}}</p>
             </div>
         </div>
         <br>
@@ -86,9 +86,20 @@
 
             </style>
         </div>
-        <div id="version-switch" style="width:760px;margin:5px auto 8px;padding:6px 10px;text-align:right;font:12px Arial,sans-serif;color:#302611;background:#fff7cf;border:1px solid #9e7747;box-sizing:border-box">
-            Modo clásico (Ruffle) · <a href="/engine-preview.html" style="color:#174a82;font-weight:bold">Probar versión nueva (HTML5, vista previa)</a>
-        </div>
+        <style>
+            #version-switch{width:min(760px,calc(100vw - 18px));margin:7px auto 10px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;font:13px Arial,sans-serif;color:#302611;background:#fff7cf;border:1px solid #9e7747;border-radius:5px;box-sizing:border-box}
+            #version-switch .version-current{margin-right:auto}
+            #version-switch .version-current small,#version-switch .version-action small{display:block;font-size:11px;font-weight:normal}
+            #version-switch .version-action{min-width:112px;padding:6px 10px;text-align:center;text-decoration:none;color:#173a16;background:#e4cf83;border:1px solid #977741;border-radius:4px;font-weight:bold}
+            #version-switch .version-action:hover{background:#f1df9e}
+            #version-switch .version-action.exit{color:#592323;background:#f0dfd0}
+            #version-switch .version-action.exit:hover{background:#f8e6d6}
+        </style>
+        <nav id="version-switch" aria-label="Cambiar versión">
+            <span class="version-current"><small>Modo actual</small><strong>Clásico · Ruffle</strong></span>
+            <a class="version-action" href="/engine-preview.html"><b>ENTRAR</b><small>Nueva versión · HTML5</small></a>
+            <a class="version-action exit" href="/switch-empire.html"><b>SALIR</b><small>Cerrar sesión</small></a>
+        </nav>
         <!-- EMBED GAME -->
         <object>
             <div id="game-stage">
