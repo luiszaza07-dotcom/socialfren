@@ -113,6 +113,39 @@ def ruffle():
     return render_template("ruffle.html", save_info=save_info(USERID), serverTime=timestamp_now(), version=version_name, GAMEVERSION=GAMEVERSION, SERVERIP=host)
 
 
+@app.route("/engine-preview.html")
+def engine_preview():
+    """Show the in-progress HTML5 renderer using this logged-in player's save."""
+    if 'USERID' not in session or session['USERID'] not in all_saves_userid():
+        return redirect("/")
+
+    USERID = session['USERID']
+    response = get_player_info(USERID)
+    item_ids = {str(row[0]) for row in response.get("map", {}).get("items", []) if row}
+    item_ids.add("1000")  # Original 20x20 parcel artwork, drawn under the saved items.
+    definitions = {
+        str(item.get("id")): {
+            "name": item.get("name", ""),
+            "img_name": item.get("img_name", ""),
+            "width": int(item.get("width", 1) or 1),
+            "height": int(item.get("height", 1) or 1),
+        }
+        for item in get_game_config().get("items", [])
+        if str(item.get("id")) in item_ids
+    }
+    # The replacement renderer only needs the public player/map portion of this response.
+    preview_data = {
+        "playerInfo": response.get("playerInfo", {}),
+        "map": response.get("map", {}),
+    }
+    return render_template(
+        "engine-preview.html",
+        save_info=save_info(USERID),
+        preview_data=preview_data,
+        definitions=definitions,
+    )
+
+
 
 @app.route("/new.html")
 def new():
@@ -135,6 +168,10 @@ def crossdomain():
 @app.route("/img/<path:path>")
 def images(path):
     return send_from_directory(TEMPLATES_DIR + "/img", path)
+
+@app.route("/engine-assets/<path:path>")
+def engine_assets(path):
+    return send_from_directory(os.path.join(BASE_DIR, "web-engine"), path)
 
 @app.route("/css/<path:path>")
 def css(path):
