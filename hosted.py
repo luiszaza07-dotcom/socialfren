@@ -2,7 +2,7 @@
 import hmac
 import os
 
-from flask import Response, redirect, request, send_from_directory
+from flask import redirect, render_template_string, request, send_from_directory, session
 
 from server import ASSETS_DIR, app
 
@@ -18,14 +18,38 @@ app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESS
 def require_owner():
     if request.path == "/healthz":
         return "", 204
-    auth = request.authorization
-    if not (auth and auth.type == "basic" and auth.username == "socialfren"
-            and hmac.compare_digest((auth.password or "").encode(), password)):
-        return Response(status=401, headers={"WWW-Authenticate": 'Basic realm="Socialfren"'})
+    if request.endpoint == "host_login":
+        return None
+    if not session.get("host_authenticated"):
+        if request.path == "/":
+            return render_template_string(
+                """<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar a Socialfren</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#142016;color:#f7f4e9;font:16px Arial,sans-serif}
+main{width:min(360px,calc(100% - 40px));padding:30px;border:1px solid #60734b;border-radius:14px;background:#202d20;box-sizing:border-box}
+h1{font-size:24px;margin:0 0 10px}p{color:#d0d5c8}input,button{box-sizing:border-box;width:100%;padding:12px;margin-top:12px;border-radius:8px;font-size:16px}
+input{border:1px solid #82906e;background:#121a13;color:white}button{border:0;background:#d7b85a;color:#211d10;font-weight:bold;cursor:pointer}
+</style>
+<main><h1>Socialfren</h1><p>Escribe la contraseña configurada para este servidor.</p>
+<form method="post" action="/host-login"><input type="password" name="password" placeholder="Contraseña" required autofocus>
+<button type="submit">Entrar</button></form></main></html>"""
+            )
+        return redirect("/")
     if request.endpoint == "play":
         return redirect("/ruffle.html")
     if request.endpoint == "static_assets_loader":
         return send_from_directory(ASSETS_DIR, request.view_args["path"])
+
+
+@app.route("/host-login", methods=["POST"])
+def host_login():
+    submitted_password = request.form.get("password", "").encode()
+    if not hmac.compare_digest(submitted_password, password):
+        return redirect("/")
+    session["host_authenticated"] = True
+    return redirect("/")
 
 
 @app.route("/player/<path:filename>")
