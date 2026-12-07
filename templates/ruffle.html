@@ -88,7 +88,10 @@
         </div>
         <!-- EMBED GAME -->
         <object>
-            <div id='ruffle'></div>
+            <div id="game-stage">
+                <div id='ruffle'></div>
+                <canvas id="troll-preview-canvas" width="760" height="600" aria-hidden="true"></canvas>
+            </div>
             <script>
                 var ruffle = window.RufflePlayer.newest(),
                 player = Object.assign(document.getElementById("ruffle").appendChild(ruffle.createPlayer()), {
@@ -121,6 +124,103 @@
                 });
             </script>
         </object>
+        <style>
+            #game-stage{position:relative;width:760px;height:600px;margin:0 auto;line-height:0}
+            #game-stage #ruffle{position:relative;width:760px;height:600px;z-index:1}
+            #troll-preview-canvas{position:absolute;inset:0;width:760px;height:600px;z-index:5;pointer-events:none;display:none}
+            #troll-preview-controls{width:min(760px,calc(100vw - 24px));margin:10px auto 24px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font:14px Arial,sans-serif}
+            #troll-preview-button{border:1px solid #80602a;border-radius:7px;background:#f5df8c;color:#29200d;padding:9px 14px;font-weight:700;cursor:pointer}
+            #troll-preview-button:disabled{opacity:.6;cursor:wait}
+            #troll-preview-status{color:#444;max-width:430px}
+        </style>
+        <div id="troll-preview-controls">
+            <button id="troll-preview-button" type="button" disabled>Cargando troll peleador…</button>
+            <span id="troll-preview-status" role="status">Vista previa visual: cruzará el mapa y atacará al llegar.</span>
+        </div>
+        <script>
+            (function(){
+                const canvas=document.getElementById('troll-preview-canvas');
+                const ctx=canvas.getContext('2d');
+                const button=document.getElementById('troll-preview-button');
+                const status=document.getElementById('troll-preview-status');
+                const urls=[
+                    '/img/troll-peleador-idle.png',
+                    '/img/troll-peleador-attack-01.png',
+                    '/img/troll-peleador-attack-02.png',
+                    '/img/troll-peleador-attack-03.png',
+                    '/img/troll-peleador-attack-04.png',
+                    '/img/troll-peleador-attack-05.png',
+                    '/img/troll-peleador-attack-06.png'
+                ];
+                let frames=[];
+                let raf=0;
+                let startedAt=0;
+                let running=false;
+                Promise.all(urls.map(function(url){
+                    return new Promise(function(resolve,reject){
+                        const image=new Image();
+                        image.onload=function(){resolve(image);};
+                        image.onerror=reject;
+                        image.src=url;
+                    });
+                })).then(function(loaded){
+                    frames=loaded;
+                    button.disabled=false;
+                    button.textContent='Ver troll peleador en el mapa';
+                }).catch(function(){
+                    button.textContent='No se cargaron los sprites';
+                    status.textContent='Revisa que las imágenes del troll estén disponibles.';
+                });
+                function draw(timestamp){
+                    if(!running)return;
+                    if(!startedAt)startedAt=timestamp;
+                    const t=(timestamp-startedAt)%7000;
+                    let x,y,flip=false,pose=frames[0],moving=false;
+                    if(t<2500){
+                        const p=t/2500;
+                        x=255+205*p;y=394+12*p;moving=true;
+                    }else if(t<3500){
+                        x=460;y=406;pose=frames[1+Math.floor((t-2500)/145)%6];
+                    }else if(t<6000){
+                        const p=(t-3500)/2500;
+                        x=460-205*p;y=406-12*p;flip=true;moving=true;
+                    }else{
+                        x=255;y=394;pose=frames[1+Math.floor((t-6000)/145)%6];
+                    }
+                    if(moving) y+=Math.sin(timestamp/95)*2.5;
+                    ctx.clearRect(0,0,canvas.width,canvas.height);
+                    ctx.save();
+                    ctx.strokeStyle='rgba(255,245,170,.52)';
+                    ctx.lineWidth=2;
+                    ctx.setLineDash([7,7]);
+                    ctx.beginPath();ctx.moveTo(275,414);ctx.lineTo(455,414);ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle='rgba(20,25,12,.36)';
+                    ctx.beginPath();ctx.ellipse(x+48,y-4,29,9,0,0,Math.PI*2);ctx.fill();
+                    if(flip){ctx.translate(x+96,0);ctx.scale(-1,1);ctx.drawImage(pose,0,y-116,96,116);}
+                    else ctx.drawImage(pose,x,y-116,96,116);
+                    ctx.restore();
+                    raf=requestAnimationFrame(draw);
+                }
+                button.addEventListener('click',function(){
+                    if(!frames.length)return;
+                    running=!running;
+                    if(running){
+                        canvas.style.display='block';
+                        button.textContent='Detener vista previa';
+                        status.textContent='El troll se mueve sobre el mapa; el ataque se muestra en los extremos.';
+                        startedAt=0;
+                        raf=requestAnimationFrame(draw);
+                    }else{
+                        cancelAnimationFrame(raf);
+                        ctx.clearRect(0,0,canvas.width,canvas.height);
+                        canvas.style.display='none';
+                        button.textContent='Ver troll peleador en el mapa';
+                        status.textContent='Vista previa detenida.';
+                    }
+                });
+            })();
+        </script>
     </center>
     </body>
 </html>
