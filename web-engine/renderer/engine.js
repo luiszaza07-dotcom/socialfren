@@ -20,6 +20,7 @@ let selected = null;
 let placement = null;
 let moveMode = false;
 let filter = "buildings";
+let gridVisible = true;
 
 const originalCenter = tileToLocal(49.5, 49.5);
 
@@ -28,19 +29,60 @@ function setStatus(message) {
 }
 
 function centerCamera() {
+  camera.zoom = 0.34;
   camera.x = GAME_CONFIG.stageWidth / 2 - originalCenter.x * camera.zoom;
   camera.y = GAME_CONFIG.stageHeight / 2 - originalCenter.y * camera.zoom;
   draw();
 }
 
+function fitMap() {
+  const corners = [
+    tileToLocal(0, 0),
+    tileToLocal(GAME_CONFIG.mapWidth, 0),
+    tileToLocal(0, GAME_CONFIG.mapHeight),
+    tileToLocal(GAME_CONFIG.mapWidth, GAME_CONFIG.mapHeight),
+  ];
+  const bounds = {
+    left: Math.min(...corners.map((point) => point.x)),
+    right: Math.max(...corners.map((point) => point.x)),
+    top: Math.min(...corners.map((point) => point.y)),
+    bottom: Math.max(...corners.map((point) => point.y)),
+  };
+  camera.zoom = Math.max(0.055, Math.min(
+    GAME_CONFIG.stageWidth / (bounds.right - bounds.left),
+    GAME_CONFIG.stageHeight / (bounds.bottom - bounds.top)
+  ) * 0.92);
+  camera.x = GAME_CONFIG.stageWidth / 2 - ((bounds.left + bounds.right) / 2) * camera.zoom;
+  camera.y = GAME_CONFIG.stageHeight / 2 - ((bounds.top + bounds.bottom) / 2) * camera.zoom;
+  draw();
+}
+
 function setZoom(value, anchor = { x: 380, y: 300 }) {
-  const next = Math.max(0.2, Math.min(0.85, value));
+  const next = Math.max(0.055, Math.min(0.85, value));
   const mapX = (anchor.x - camera.x) / camera.zoom;
   const mapY = (anchor.y - camera.y) / camera.zoom;
   camera.zoom = next;
   camera.x = anchor.x - mapX * next;
   camera.y = anchor.y - mapY * next;
   draw();
+}
+
+function parcelCorners(col, row) {
+  const x = col * GAME_CONFIG.tilesPerBigTile;
+  const y = row * GAME_CONFIG.tilesPerBigTile;
+  return [
+    tileToLocal(x, y),
+    tileToLocal(x + GAME_CONFIG.tilesPerBigTile, y),
+    tileToLocal(x + GAME_CONFIG.tilesPerBigTile, y + GAME_CONFIG.tilesPerBigTile),
+    tileToLocal(x, y + GAME_CONFIG.tilesPerBigTile),
+  ];
+}
+
+function tracePolygon(points) {
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
+  ctx.closePath();
 }
 
 function drawGround() {
@@ -51,8 +93,75 @@ function drawGround() {
     if (index < 0 || index >= 25) continue;
     const col = index % 5;
     const row = Math.floor(index / 5);
-    const center = tileToLocal(col * 20 + 9.5, row * 20 + 9.5);
+    const center = tileToLocal(
+      col * GAME_CONFIG.tilesPerBigTile + 9.5,
+      row * GAME_CONFIG.tilesPerBigTile + 9.5
+    );
     ctx.drawImage(terrain, center.x - 1080, center.y - 540, 2160, 1080);
+  }
+}
+
+function drawMapParcels() {
+  const owned = new Set(world.map.expansions.map(Number));
+  for (let index = 0; index < 25; index += 1) {
+    const col = index % 5;
+    const row = Math.floor(index / 5);
+    const expansion = index + 1;
+    const points = parcelCorners(col, row);
+    const isOwned = owned.has(expansion);
+
+    tracePolygon(points);
+    if (!isOwned) {
+      ctx.fillStyle = "rgba(22, 37, 23, 0.38)";
+      ctx.fill();
+    }
+    ctx.strokeStyle = isOwned ? "rgba(246, 215, 130, 0.78)" : "rgba(43, 49, 33, 0.85)";
+    ctx.lineWidth = isOwned ? 8 : 12;
+    ctx.setLineDash(isOwned ? [] : [34, 22]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (isOwned && gridVisible) drawParcelGrid(col, row);
+
+    if (!isOwned) {
+      const center = tileToLocal(
+        col * GAME_CONFIG.tilesPerBigTile + 9.5,
+        row * GAME_CONFIG.tilesPerBigTile + 9.5
+      );
+      ctx.fillStyle = "rgba(28, 35, 22, .72)";
+      ctx.strokeStyle = "#e7c76a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(center.x - 110, center.y - 27, 220, 56, 13);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fff0ad";
+      ctx.font = "bold 31px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("COMPRAR", center.x, center.y + 10);
+    }
+  }
+}
+
+function drawParcelGrid(col, row) {
+  const startX = col * GAME_CONFIG.tilesPerBigTile;
+  const startY = row * GAME_CONFIG.tilesPerBigTile;
+  ctx.strokeStyle = "rgba(244, 230, 174, 0.20)";
+  ctx.lineWidth = 1.2;
+  for (let step = 0; step <= GAME_CONFIG.tilesPerBigTile; step += 2) {
+    const x1 = tileToLocal(startX + step, startY);
+    const x2 = tileToLocal(startX + step, startY + GAME_CONFIG.tilesPerBigTile);
+    ctx.beginPath();
+    ctx.moveTo(x1.x, x1.y);
+    ctx.lineTo(x2.x, x2.y);
+    ctx.stroke();
+
+    const y1 = tileToLocal(startX, startY + step);
+    const y2 = tileToLocal(startX + GAME_CONFIG.tilesPerBigTile, startY + step);
+    ctx.beginPath();
+    ctx.moveTo(y1.x, y1.y);
+    ctx.lineTo(y2.x, y2.y);
+    ctx.stroke();
   }
 }
 
@@ -107,6 +216,7 @@ function draw() {
   ctx.setTransform(ratio * camera.zoom, 0, 0, ratio * camera.zoom, ratio * camera.x, ratio * camera.y);
   hitRects = [];
   drawGround();
+  drawMapParcels();
   const ordered = [...world.map.items].sort((a, b) => {
     return depthFor(a, definitions[a.id] || {}) - depthFor(b, definitions[b.id] || {});
   });
@@ -176,6 +286,7 @@ function showSelection(found) {
   selectionActions.replaceChildren();
   if (!found) {
     selection.textContent = "Elige un edificio, unidad o troll del mapa.";
+    renderUnitTray();
     draw();
     return;
   }
@@ -200,8 +311,7 @@ function showSelection(found) {
       setStatus("Toca una casilla libre para mover esta unidad.");
     });
   }
-  const current = world.map.items.find((row) => row === item);
-  if (current && definition.type === "b" && Number(definition.collect || 0) > 0) {
+  if (definition.type === "b" && Number(definition.collect || 0) > 0) {
     addActionButton("Recoger", () => apiAction("collect", { item_id: item.id, x: item.x, y: item.y }));
   }
   addActionButton("Girar", () => apiAction("rotate", { item_id: item.id, x: item.x, y: item.y }));
@@ -220,6 +330,7 @@ function showSelection(found) {
       setStatus(`Toca una casilla libre para sacar a ${trainedUnit.name}.`);
     });
   }
+  renderUnitTray();
   draw();
 }
 
@@ -236,6 +347,10 @@ function visibleCatalog() {
     if (filter === "buildings") return item.type === "b" && Number(item.in_store) > 0;
     return item.type === "u" && Number(item.in_store) > 0;
   });
+}
+
+function thumbnailUrl(definition) {
+  return `/default01.static.socialpointgames.com/static/socialempires/buildingthumbs/${definition.id}_${encodeURIComponent(definition.img_name || "")}.jpg`;
 }
 
 function renderCatalog() {
@@ -281,6 +396,42 @@ function renderCatalog() {
     empty.className = "help";
     empty.textContent = "No hay objetos de esta categoría disponibles para esta aldea.";
     list.append(empty);
+  }
+}
+
+function renderUnitTray() {
+  const tray = document.querySelector("#unit-tray");
+  tray.replaceChildren();
+  const units = world.map.items
+    .filter((item) => (definitions[item.id] || {}).type === "u")
+    .slice(0, 8);
+  if (!units.length) {
+    const empty = document.createElement("div");
+    empty.className = "unit-card";
+    empty.innerHTML = '<img src="/img/villager.png" alt=""><b>Sin unidades</b><small>Entrena en un cuartel</small>';
+    tray.append(empty);
+    return;
+  }
+  for (const item of units) {
+    const definition = definitions[item.id] || {};
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "unit-card" + (selected && selected.item === item ? " selected" : "");
+    const image = document.createElement("img");
+    image.alt = "";
+    image.src = definition.race === "t" ? "/img/troll-peleador-idle.png" : "/img/villager.png";
+    image.onerror = () => { image.src = thumbnailUrl(definition); image.onerror = () => { image.hidden = true; }; };
+    const name = document.createElement("b");
+    name.textContent = definition.name || `Unidad ${item.id}`;
+    const stats = document.createElement("small");
+    stats.textContent = `❤️ ${definition.life || "—"} · ⚔️ ${definition.attack || 0}`;
+    card.append(image, name, stats);
+    card.addEventListener("click", () => {
+      const rect = hitRects.find((entry) => entry.item === item);
+      showSelection({ item, definition, ...rect });
+      setStatus("");
+    });
+    tray.append(card);
   }
 }
 
@@ -362,7 +513,58 @@ canvas.addEventListener("wheel", (event) => {
 document.querySelector("#zoom-in").addEventListener("click", () => setZoom(camera.zoom + 0.06));
 document.querySelector("#zoom-out").addEventListener("click", () => setZoom(camera.zoom - 0.06));
 document.querySelector("#center-map").addEventListener("click", centerCamera);
+document.querySelector("#fit-map").addEventListener("click", fitMap);
+
+document.querySelector("#toggle-grid").addEventListener("click", (event) => {
+  gridVisible = !gridVisible;
+  event.currentTarget.setAttribute("aria-pressed", String(gridVisible));
+  draw();
+});
+document.querySelector("#open-buildings").addEventListener("click", () => {
+  filter = "buildings";
+  document.querySelector('[data-filter="buildings"]').click();
+  document.querySelector("#catalog-list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+document.querySelector("#open-units").addEventListener("click", () => {
+  filter = "units";
+  document.querySelector('[data-filter="units"]').click();
+  document.querySelector("#catalog-list").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
 window.addEventListener("resize", resizeCanvas);
+
+function showTutorial() {
+  const overlay = document.querySelector("#tutorial");
+  const title = document.querySelector("#tutorial-title");
+  const copy = document.querySelector("#tutorial-copy");
+  const detail = document.querySelector("#tutorial-detail");
+  const next = document.querySelector("#tutorial-next");
+  const steps = [
+    ["¡Bienvenido a tu imperio!", "¡Hola! Soy Arturo. Te enseñaré a administrar tu imperio.", "Vamos a comenzar."],
+    ["Administra tus recursos", "Aquí puedes revisar el oro, la madera, la comida y la piedra.", "Tus recursos cambian al construir y recoger."],
+    ["Ordena tus unidades", "Selecciona una unidad del mapa o de la barra inferior.", "Luego pulsa Mover y elige una casilla."],
+    ["Construye tu aldea", "Abre Construir para ver edificios disponibles.", "Elige uno y toca una casilla libre de tu terreno."],
+  ];
+  let step = 0;
+  function paintStep() {
+    title.textContent = steps[step][0];
+    copy.textContent = steps[step][1];
+    detail.textContent = steps[step][2];
+    next.textContent = step === steps.length - 1 ? "¡Jugar!" : "Siguiente";
+  }
+  function closeTutorial() {
+    overlay.classList.remove("visible");
+    try { localStorage.setItem(`socialfren-tutorial-${input.tutorialKey}`, "done"); } catch (_) {}
+  }
+  next.onclick = () => {
+    if (step >= steps.length - 1) closeTutorial();
+    else { step += 1; paintStep(); }
+  };
+  document.querySelector("#tutorial-skip").onclick = closeTutorial;
+  paintStep();
+  overlay.classList.add("visible");
+}
+
+document.querySelector("#show-tutorial").addEventListener("click", showTutorial);
 
 function thumbnailUrl(definition) {
   return `/default01.static.socialpointgames.com/static/socialempires/buildingthumbs/${definition.id}_${encodeURIComponent(definition.img_name || "")}.jpg`;
@@ -384,15 +586,31 @@ for (const key of ["coins", "wood", "stone", "food"]) {
   const element = document.getElementById(key);
   element.textContent = Number(world.map[key] || 0).toLocaleString("es-CL");
 }
+document.querySelector("#cash").textContent = Number(world.player.cash || 0).toLocaleString("es-CL");
+const currentPopulation = world.map.items.reduce((total, item) => {
+  const definition = definitions[item.id] || {};
+  return total + (definition.type === "u" ? Math.max(1, Number(definition.population || 1)) : 0);
+}, 0);
+const maxPopulation = world.map.items.reduce((total, item) => {
+  const definition = definitions[item.id] || {};
+  return total + (definition.type === "b" ? Number(definition.population || 0) : 0);
+}, 0);
+document.querySelector("#population").textContent = `Población ${currentPopulation}/${maxPopulation || "—"}`;
 
 renderCatalog();
-const mapArt = [...new Map(world.map.items.map((item) => [
-  String(item.id),
-  { id: item.id, name: (definitions[item.id] || {}).img_name || "" },
-])).values()];
+renderUnitTray();
 await Promise.all([
   loadImage("ground", "terreno"),
-  ...mapArt.map((item) => loadImage(item.id, item.name)),
+  ...[...new Map(world.map.items.map((item) => [
+    String(item.id),
+    { id: item.id, name: (definitions[item.id] || {}).img_name || "" },
+  ])).values()].map((item) => loadImage(item.id, item.name)),
 ]);
 resizeCanvas();
 centerCamera();
+
+let tutorialDone = false;
+try {
+  tutorialDone = localStorage.getItem(`socialfren-tutorial-${input.tutorialKey}`) === "done";
+} catch (_) {}
+if (!tutorialDone && !world.player.completed_tutorial) showTutorial();
