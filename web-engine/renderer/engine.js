@@ -13,6 +13,7 @@ const catalog = Array.isArray(input.catalog) ? input.catalog : [];
 const world = readWorldResponse(input.response, input.definitions);
 const definitions = input.definitions || {};
 const images = new Map();
+const townhallFrames = new Map();
 const trollFighterFrames = [];
 const trollAttackStarts = new Map();
 const camera = { zoom: 0.34, x: 0, y: 0 };
@@ -221,6 +222,19 @@ function drawItem(item, definition) {
   const animationKey = `${item.id}:${item.x}:${item.y}`;
   const attackStart = trollAttackStarts.get(animationKey);
   let image = images.get(String(item.id));
+  const townhallStages = townhallFrames.get(String(item.id));
+  if (townhallStages) {
+    const storedLevel = Number(
+      item.dynamicData?.level ??
+      item.dynamicData?.buildingLevel ??
+      item.dynamicData?.building_level ??
+      1
+    );
+    const stage = Number.isFinite(storedLevel)
+      ? Math.max(0, Math.min(2, Math.floor(storedLevel) - 1))
+      : 0;
+    image = townhallStages[stage];
+  }
   if (Number(item.id) === 50032 && trollFighterFrames.length) {
     if (attackStart !== undefined && performance.now() - attackStart < 720) {
       image = trollFighterFrames[1 + Math.floor((performance.now() - attackStart) / 120) % 6];
@@ -676,10 +690,78 @@ document.querySelector("#show-tutorial").addEventListener("click", showTutorial)
 
 
 
+function removeConnectedWhiteBackground(canvas) {
+  const frameContext = canvas.getContext("2d", { willReadFrequently: true });
+  const frame = frameContext.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = frame.data;
+  const visited = new Uint8Array(canvas.width * canvas.height);
+  const stack = [];
+  const isBackground = (pixelIndex) => {
+    const offset = pixelIndex * 4;
+    const red = pixels[offset];
+    const green = pixels[offset + 1];
+    const blue = pixels[offset + 2];
+    return Math.min(red, green, blue) >= 242 &&
+      Math.max(red, green, blue) - Math.min(red, green, blue) <= 16;
+  };
+  const addEdgePixel = (pixelIndex) => {
+    if (visited[pixelIndex]) return;
+    visited[pixelIndex] = 1;
+    if (isBackground(pixelIndex)) {
+      pixels[pixelIndex * 4 + 3] = 0;
+      stack.push(pixelIndex);
+    }
+  };
+
+  for (let x = 0; x < canvas.width; x += 1) {
+    addEdgePixel(x);
+    addEdgePixel((canvas.height - 1) * canvas.width + x);
+  }
+  for (let y = 0; y < canvas.height; y += 1) {
+    addEdgePixel(y * canvas.width);
+    addEdgePixel(y * canvas.width + canvas.width - 1);
+  }
+  while (stack.length) {
+    const pixelIndex = stack.pop();
+    const x = pixelIndex % canvas.width;
+    const y = Math.floor(pixelIndex / canvas.width);
+    if (x > 0) addEdgePixel(pixelIndex - 1);
+    if (x + 1 < canvas.width) addEdgePixel(pixelIndex + 1);
+    if (y > 0) addEdgePixel(pixelIndex - canvas.width);
+    if (y + 1 < canvas.height) addEdgePixel(pixelIndex + canvas.width);
+  }
+  frameContext.putImageData(frame, 0, 0);
+}
+
+function makeTownhallStages(sheet) {
+  const frameHeight = Math.floor(sheet.naturalHeight / 3);
+  return [0, 1, 2].map((index) => {
+    const frame = document.createElement("canvas");
+    frame.width = sheet.naturalWidth;
+    frame.height = frameHeight;
+    const frameContext = frame.getContext("2d", { willReadFrequently: true });
+    frameContext.drawImage(
+      sheet,
+      0, index * frameHeight, sheet.naturalWidth, frameHeight,
+      0, 0, sheet.naturalWidth, frameHeight
+    );
+    removeConnectedWhiteBackground(frame);
+    return frame;
+  });
+}
+
 function loadImage(id, name) {
   return new Promise((resolve) => {
     const image = new Image();
     image.onload = () => {
+      if (name.toLowerCase() === "ayuntamiento") {
+        const stages = makeTownhallStages(image);
+        townhallFrames.set(String(id), stages);
+        images.set(String(id), stages[0]);
+        scheduleDraw();
+        resolve(stages[0]);
+        return;
+      }
       images.set(String(id), image);
       scheduleDraw();
       resolve(image);
@@ -697,7 +779,10 @@ function loadImage(id, name) {
       };
       thumbnail.src = thumbnailUrl({ id, img_name: name });
     };
-    image.src = `/engine-assets/assets/${encodeURIComponent(name)}.webp`;
+    const imageName = name.toLowerCase() === "ayuntamiento"
+      ? "ayuntamiento-niveles"
+      : name;
+    image.src = `/engine-assets/assets/${encodeURIComponent(imageName)}.webp`;
   });
 }
 

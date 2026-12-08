@@ -134,10 +134,34 @@ def ruffle():
 
 @app.route("/engine-preview.html")
 def engine_preview():
-    """Open the original Social Empires game in Ruffle from the new-mode entry."""
-    # The SWF is compiled ActionScript. Until its gameplay is ported, run the
-    # original file through Ruffle so the game keeps its original UI and logic.
-    return redirect("/ruffle.html")
+    """Render the HTML5 preview for the signed-in test village."""
+    USERID = session.get("USERID")
+    if not USERID or USERID not in all_saves_userid():
+        return redirect("/")
+
+    ensure_troll_tutorial_completed(
+        USERID,
+        skip_tutorial=not bool(os.environ.get("GAME_PASSWORD")),
+    )
+    source = get_player_info(USERID)
+    preview_data = {
+        key: source.get(key)
+        for key in ("playerInfo", "map", "privateState")
+    }
+    items = get_game_config().get("items", [])
+    definitions = {
+        str(item["id"]): item
+        for item in items
+        if isinstance(item, dict) and "id" in item
+    }
+    return render_template(
+        "engine-preview.html",
+        save_info=save_info(USERID),
+        preview_data=preview_data,
+        definitions=definitions,
+        catalog=items,
+        version=version_name,
+    )
 
 
 @app.route("/engine-command", methods=["POST"])
