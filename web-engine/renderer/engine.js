@@ -705,9 +705,7 @@ function showTutorial() {
 
 document.querySelector("#show-tutorial").addEventListener("click", showTutorial);
 
-function thumbnailUrl(definition) {
-  return `/default01.static.socialpointgames.com/static/socialempires/buildingthumbs/${definition.id}_${encodeURIComponent(definition.img_name || "")}.jpg`;
-}
+
 
 function loadImage(id, name) {
   return new Promise((resolve) => {
@@ -763,11 +761,11 @@ document.querySelector("#population").textContent = `Población ${currentPopulat
 
 renderCatalog();
 renderUnitTray();
-mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
 // Paint the map and controls immediately. Sprite files load afterward so one slow
 // thumbnail cannot leave the canvas blank.
 resizeCanvas();
 centerCamera();
+setStatus("Mapa listo. Selecciona una unidad y usa Mover.");
 loadImage("ground", "terreno");
 const mapArt = [...new Map(world.map.items.map((item) => [
   String(item.id),

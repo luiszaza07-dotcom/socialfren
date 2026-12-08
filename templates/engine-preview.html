@@ -140,7 +140,7 @@
       </div>
       <div class="toolbar">
         <button id="center-map" type="button">Centrar aldea</button>
-        <span id="status" role="status" aria-live="polite"></span>
+        <span id="status" role="status" aria-live="polite">Iniciando el mapa nuevo…</span>
       </div>
     </section>
     <aside>
@@ -170,6 +170,6 @@
       tutorialKey: {{ save_info.userid | tojson }}
     };
   </script>
-  <script type="module" src="/engine-assets/renderer/engine.js"></script>
+  <script type="module" src="/engine-assets/renderer/engine.js?v=20261208-boot-fix"></script>
 </body>
 </html>
