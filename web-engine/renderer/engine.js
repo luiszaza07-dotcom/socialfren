@@ -37,12 +37,24 @@ mapVariantSelect.addEventListener("change", () => {
   try { localStorage.setItem(`socialfren-map-${input.tutorialKey}`, String(activeMapIndex)); } catch (_) {}
   mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
 });
-mapBackground.onload = () => draw();
+mapBackground.onload = scheduleDraw;
+mapBackground.onerror = scheduleDraw;
+mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
 
 const originalCenter = tileToLocal(49.5, 49.5);
 
 function setStatus(message) {
   status.textContent = message || "";
+}
+
+let redrawScheduled = false;
+function scheduleDraw() {
+  if (redrawScheduled) return;
+  redrawScheduled = true;
+  window.requestAnimationFrame(() => {
+    redrawScheduled = false;
+    draw();
+  });
 }
 
 function centerCamera() {
@@ -700,13 +712,38 @@ function thumbnailUrl(definition) {
 function loadImage(id, name) {
   return new Promise((resolve) => {
     const image = new Image();
-    image.onload = () => { images.set(String(id), image); resolve(); };
+    image.onload = () => {
+      images.set(String(id), image);
+      scheduleDraw();
+      resolve(image);
+    };
     image.onerror = () => {
-      image.onerror = () => resolve();
-      image.src = thumbnailUrl({ id, img_name: name });
+      const thumbnail = new Image();
+      thumbnail.onload = () => {
+        images.set(String(id), thumbnail);
+        scheduleDraw();
+        resolve(thumbnail);
+      };
+      thumbnail.onerror = () => {
+        scheduleDraw();
+        resolve(null);
+      };
+      thumbnail.src = thumbnailUrl({ id, img_name: name });
     };
     image.src = `/engine-assets/assets/${encodeURIComponent(name)}.webp`;
   });
+}
+
+async function loadImageBatch(items, concurrency = 4) {
+  const queue = [...items];
+  let next = 0;
+  const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+    while (next < queue.length) {
+      const item = queue[next++];
+      await loadImage(item.id, item.name);
+    }
+  });
+  await Promise.all(workers);
 }
 
 for (const key of ["coins", "wood", "stone", "food"]) {
@@ -727,23 +764,26 @@ document.querySelector("#population").textContent = `Población ${currentPopulat
 renderCatalog();
 renderUnitTray();
 mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
-await Promise.all([
-  loadImage("ground", "terreno"),
-  ...[...new Map(world.map.items.map((item) => [
-    String(item.id),
-    { id: item.id, name: (definitions[item.id] || {}).img_name || "" },
-  ])).values()].map((item) => loadImage(item.id, item.name)),
-]);
-if (world.map.items.some((item) => Number(item.id) === 50032)) {
-  const names = ["idle", "attack-01", "attack-02", "attack-03", "attack-04", "attack-05", "attack-06"];
-  const loaded = await Promise.all(names.map((name) => loadSprite(`/img/troll-peleador-${name}.png`)));
-  if (loaded.every(Boolean)) {
-    trollFighterFrames.push(...loaded);
-    images.set("50032", trollFighterFrames[0]);
-  }
-}
+// Paint the map and controls immediately. Sprite files load afterward so one slow
+// thumbnail cannot leave the canvas blank.
 resizeCanvas();
 centerCamera();
+loadImage("ground", "terreno");
+const mapArt = [...new Map(world.map.items.map((item) => [
+  String(item.id),
+  { id: item.id, name: (definitions[item.id] || {}).img_name || "" },
+])).values()];
+void loadImageBatch(mapArt);
+if (world.map.items.some((item) => Number(item.id) === 50032)) {
+  const names = ["idle", "attack-01", "attack-02", "attack-03", "attack-04", "attack-05", "attack-06"];
+  void Promise.all(names.map((name) => loadSprite(`/img/troll-peleador-${name}.png`))).then((loaded) => {
+    if (loaded.every(Boolean)) {
+      trollFighterFrames.push(...loaded);
+      images.set("50032", trollFighterFrames[0]);
+      draw();
+    }
+  });
+}
 
 let tutorialDone = false;
 try {
