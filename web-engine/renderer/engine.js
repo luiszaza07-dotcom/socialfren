@@ -23,23 +23,9 @@ let placement = null;
 let moveMode = false;
 let attackMode = false;
 let filter = "buildings";
-let gridVisible = true;
+let gridVisible = false;
 const mapVariantSelect = document.querySelector("#map-variant");
-let activeMapIndex = 1;
-try {
-  const savedMapIndex = Number(localStorage.getItem(`socialfren-map-${input.tutorialKey}`));
-  if (savedMapIndex >= 1 && savedMapIndex <= 5) activeMapIndex = savedMapIndex;
-} catch (_) {}
-const mapBackground = new Image();
-mapVariantSelect.value = String(activeMapIndex);
-mapVariantSelect.addEventListener("change", () => {
-  activeMapIndex = Number(mapVariantSelect.value) || 1;
-  try { localStorage.setItem(`socialfren-map-${input.tutorialKey}`, String(activeMapIndex)); } catch (_) {}
-  mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
-});
-mapBackground.onload = scheduleDraw;
-mapBackground.onerror = scheduleDraw;
-mapBackground.src = `/map-art/mapa${activeMapIndex}.jpg`;
+mapVariantSelect.value = "1";
 
 const originalCenter = tileToLocal(49.5, 49.5);
 
@@ -115,6 +101,8 @@ function tracePolygon(points) {
 }
 
 function drawMapBackground() {
+  // The village uses the original grass terrain texture from the game assets.
+  // The mapa1..mapa5 files are island-selection artwork, not village terrain.
   const corners = [
     tileToLocal(0, 0),
     tileToLocal(GAME_CONFIG.mapWidth, 0),
@@ -124,29 +112,9 @@ function drawMapBackground() {
   ctx.save();
   tracePolygon(corners);
   ctx.clip();
-  ctx.fillStyle = "#24b7df";
+  ctx.fillStyle = "#669c2c";
   ctx.fill();
-  if (mapBackground.complete && mapBackground.naturalWidth) {
-    const left = Math.min(...corners.map((point) => point.x));
-    const right = Math.max(...corners.map((point) => point.x));
-    const top = Math.min(...corners.map((point) => point.y));
-    const bottom = Math.max(...corners.map((point) => point.y));
-    const scale = Math.min(
-      (right - left) / mapBackground.naturalWidth,
-      (bottom - top) / mapBackground.naturalHeight
-    );
-    const width = mapBackground.naturalWidth * scale;
-    const height = mapBackground.naturalHeight * scale;
-    ctx.drawImage(
-      mapBackground,
-      (left + right - width) / 2,
-      (top + bottom - height) / 2,
-      width,
-      height
-    );
-  } else {
-    drawGround();
-  }
+  drawGround();
   ctx.restore();
 }
 
@@ -167,6 +135,7 @@ function drawGround() {
 }
 
 function drawMapParcels() {
+  if (!gridVisible) return;
   const owned = new Set(world.map.expansions.map(Number));
   for (let index = 0; index < 25; index += 1) {
     const col = index % 5;

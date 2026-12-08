@@ -1,166 +1,148 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Social Empires · Motor HTML5</title>
+  <title>Social Empires</title>
+  <link rel="shortcut icon" href="/img/icon.gif">
   <style>
-    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; color: #2b2415; background: linear-gradient(#40653a 0 160px, #758f49 160px, #47613a); }
-    button, a { font: inherit; }
-    button { border: 1px solid #8d682f; border-radius: 5px; padding: 7px 10px; color: #332717; background: linear-gradient(#fff1a8,#dfbd57); box-shadow: inset 0 1px #fff9d3, 0 2px 3px #15130d55; font-weight: 700; cursor: pointer; }
-    button:hover { background: linear-gradient(#fff8cf,#f0d77f); }
-    button:disabled { opacity: .55; cursor: not-allowed; }
-    .top-hud { width: min(1120px, 100%); min-height: 78px; margin: 0 auto; padding: 9px 14px; display: grid; grid-template-columns: 156px 1fr auto; gap: 12px; align-items: center; color: #fff6d7; background: linear-gradient(180deg,#315338,#526a3d); border-bottom: 4px solid #94703d; box-shadow: 0 4px 12px #14231066; }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .brand img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px #0008); }
-    .brand b { color: #ffe8a1; font-size: 15px; text-shadow: 0 1px #281d0f; }
-    .resources { display: grid; grid-template-columns: repeat(4,minmax(95px,1fr)); gap: 7px; }
-    .resource { min-height: 37px; display: flex; align-items: center; gap: 7px; padding: 5px 9px; color: #322515; background: linear-gradient(#f3e3a5,#c7a650); border: 2px solid #735126; border-radius: 18px; box-shadow: inset 0 1px #fff9d8,0 1px 3px #17130a88; }
-    .resource .icon { font-size: 19px; line-height: 1; }
-    .resource span { color: #352a17; font-size: 11px; }
-    .resource b { display: block; font-size: 14px; }
-    .hud-links { display: flex; flex-direction: column; gap: 6px; align-items: end; }
-    .hud-links a { color: #fff0bb; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .hud-links a:last-child { color: #f6d6bd; }
-    .layout { width: min(1120px,100%); margin: 12px auto; padding: 0 10px 24px; display: grid; grid-template-columns: minmax(0,760px) minmax(270px,1fr); gap: 12px; align-items: start; }
-    .game-frame { min-width: 0; border: 4px solid #604522; border-radius: 7px; background: #669c2c; box-shadow: 0 6px 20px #15200d99, inset 0 0 0 2px #c49a51; }
-    .game-stage { position: relative; width: 100%; overflow: hidden; background: #669c2c; }
-    canvas { display: block; width: 100%; height: auto; aspect-ratio: 760 / 600; cursor: crosshair; touch-action: none; }
-    .map-topline { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
-    .empire-name { max-width: 65%; padding: 6px 11px; color: #fff4c5; background: #203a22cc; border: 1px solid #d0ae63; border-radius: 15px; font-weight: 700; font-size: 12px; text-shadow: 0 1px #1b140b; }
-    .map-tools { display: flex; gap: 4px; pointer-events: auto; }
-    .map-tools button, .map-tools select { min-width: 31px; padding: 5px 7px; font-size: 12px; } .map-tools select { max-width: 100px; color: #332717; background: linear-gradient(#fff1a8,#dfbd57); border: 1px solid #8d682f; border-radius: 5px; font-weight: 700; }
-    .game-bottom { position: absolute; left: 0; right: 0; bottom: 0; min-height: 104px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px; align-items: stretch; padding: 7px; background: linear-gradient(180deg,#d2b878e8,#8f6a36f2); border-top: 3px solid #f1d78a; box-shadow: 0 -3px 12px #14130b55; }
-    #unit-tray { display: flex; align-items: stretch; gap: 5px; min-width: 0; overflow-x: auto; }
-    .unit-card { position: relative; flex: 0 0 88px; min-height: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 5px; border: 2px solid #e7d7ab; border-radius: 5px; color: #362916; background: linear-gradient(#f8efd2,#b8a06c); cursor: pointer; text-align: center; }
-    .unit-card:hover,.unit-card.selected { border-color: #fff1a0; box-shadow: 0 0 0 2px #745525; }
-    .unit-card img { width: 45px; height: 46px; object-fit: contain; }
-    .unit-card b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
-    .unit-card small { color: #6b552b; font-size: 9px; }
-    .action-tray { display: grid; grid-template-columns: repeat(2,54px); gap: 5px; align-content: center; }
-    .action-tray button { min-height: 40px; padding: 3px; font-size: 10px; line-height: 1.15; }
-    .action-tray button span { display: block; font-size: 18px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: linear-gradient(#e9d49a,#b69352); border-top: 1px solid #75542a; }
-    #zoom-label { min-width: 42px; align-self: center; text-align: center; font-size: 12px; font-weight: 700; color: #342514; }
-    aside { overflow: hidden; border: 3px solid #684c28; border-radius: 6px; background: linear-gradient(#e4d09b,#c6ad71); box-shadow: 0 5px 15px #1d261b88; }
-    aside h2 { margin: 0; padding: 10px 12px; color: #fff0b4; background: linear-gradient(#516641,#334a31); border-bottom: 2px solid #9a7439; font-size: 15px; text-shadow: 0 1px #20170d; }
-    .panel { padding: 10px; border-top: 1px solid #a5874e; }
-    .panel:first-of-type { border-top: 0; }
-    #selection { min-height: 47px; color: #3d311e; font-size: 12px; line-height: 1.4; }
-    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-    .toolbar-actions button { padding: 5px 7px; font-size: 11px; }
-    #status { min-height: 18px; padding-top: 6px; color: #614719; font-size: 11px; font-weight: 700; }
-    #catalog-tabs { display: flex; gap: 5px; margin-bottom: 7px; }
-    #catalog-tabs button { flex: 1; padding: 6px 4px; font-size: 11px; }
-    #catalog-tabs button[aria-pressed="true"] { color: #fff2bb; background: linear-gradient(#566c43,#374a31); border-color: #5b4423; }
-    #catalog-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; max-height: min(410px,55vh); overflow: auto; }
-    .catalog-item { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 5px; text-align: left; color: #3d301a; background: linear-gradient(#f6edcd,#d2bc80); border: 1px solid #96713a; }
-    .catalog-item img { flex: 0 0 39px; width: 39px; height: 39px; object-fit: contain; background: #eff0c8; border-radius: 3px; }
-    .catalog-item span { min-width: 0; }
-    .catalog-item b { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-    .catalog-item small { display: block; margin-top: 3px; color: #6c542c; font-size: 9px; font-weight: 400; }
-    .help { color: #5d4b2d; font-size: 10px; line-height: 1.4; }
-    #tutorial { position: absolute; inset: 0; z-index: 10; display: none; background: #0007; }
-    #tutorial.visible { display: block; }
-    .tutorial-card { position: absolute; z-index: 2; top: 3%; right: 8%; width: min(390px,72%); padding: 17px 19px 16px; color: #263d32; background: linear-gradient(#fff,#f3f2e8); border: 3px solid #9ba6a0; border-radius: 24px; box-shadow: 0 5px 14px #0009; }
-    .tutorial-card h2 { margin: 0 0 12px; color: #699580; font-size: clamp(17px,2.5vw,25px); font-style: italic; text-align: center; }
-    .tutorial-card p { margin: 8px 0; font-size: clamp(12px,1.7vw,15px); line-height: 1.4; font-weight: 700; }
-    .tutorial-buttons { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
-    #tutorial-next { min-width: 138px; padding: 9px 20px; color: #fff; background: linear-gradient(#4485c2,#174d8a); border: 3px solid #e7ebef; border-radius: 22px; font-size: 17px; text-shadow: 0 1px #14375a; }
-    #tutorial-skip { color: #51432e; background: #e9ddb7; }
-    .tutorial-arrow { position: absolute; z-index: 3; top: 22%; left: 39%; color: #ffda17; font-size: clamp(56px,9vw,104px); line-height: .8; -webkit-text-stroke: 3px #b21e16; filter: drop-shadow(0 2px 2px #0008); transform: rotate(-8deg); pointer-events: none; }
-    .tutorial-hero { position: absolute; z-index: 1; right: 0; bottom: 10%; width: min(240px,34%); max-height: 58%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 3px 4px #0006); pointer-events: none; }
-    .tutorial-label { position: absolute; right: 3%; bottom: 7%; z-index: 2; color: #fff2b7; font-weight: 900; font-size: 17px; text-shadow: 0 2px 3px #111; }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-    @media(max-width:900px){ .layout{grid-template-columns:1fr;max-width:760px}.top-hud{grid-template-columns:115px 1fr auto;padding:7px}.resources{grid-template-columns:repeat(2,minmax(80px,1fr))}.brand img{width:36px;height:36px}.brand b{font-size:12px}.hud-links a{font-size:10px} #catalog-list{max-height:230px} }
-    @media(max-width:480px){ .top-hud{grid-template-columns:1fr auto}.brand{grid-column:1/-1}.resources{grid-column:1}.hud-links{grid-column:2;grid-row:2}.resource{padding:4px 6px}.game-bottom{grid-template-columns:minmax(0,1fr) auto;min-height:88px;padding:5px}.unit-card{flex-basis:68px;min-height:72px}.unit-card img{width:35px;height:36px}.action-tray{grid-template-columns:repeat(2,43px)}.action-tray button{min-height:34px}.tutorial-card{top:3%;right:4%;width:82%;padding:12px}.tutorial-arrow{left:27%;top:25%}.tutorial-hero{width:32%;max-height:48%}}
+    *{box-sizing:border-box}
+    body{margin:0;background:#fff;color:#241b12;font:13px 'lucida grande',tahoma,verdana,arial,sans-serif}
+    a{color:#194b79}
+    button,select{font:inherit}
+    .page{width:min(760px,calc(100vw - 12px));margin:18px auto 24px}
+    .session{height:28px;text-align:right;font-size:12px}
+    #gameBar{width:100%;height:112px;margin:0 0 8px;padding:0;text-align:left;background:#89bb0f url('/img/Gamebar_byTrevo.png') center top/100% 90px no-repeat;border-bottom:3px solid #6e5335}
+    #gamebar_top{height:90px;position:relative}
+    .version{position:absolute;left:155px;top:48px;color:#17210b;font-size:13px}
+    #gamebar_buttons{height:20px;padding-left:8px;white-space:nowrap}
+    .gameBarButton{display:inline-block;height:21px;padding:1px 5px 2px;color:#111;border:1.5px solid #9e7747;border-bottom:0;border-radius:5px 5px 0 0;background:#fff583;text-decoration:none;font-size:13px;line-height:17px}
+    .gameBarButton img{height:17px;padding-right:3px;vertical-align:middle}
+    .gameBarButton:hover{background:#faed5a}
+    .gameBarButtonSelected{background:#e9dd51}
+    .switch{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:5px 8px;border:1px solid #b99a5d;background:#fff7cf}
+    .switch strong{margin-right:auto}
+    .switch a{display:inline-block;padding:4px 9px;border:1px solid #977741;border-radius:3px;background:#e4cf83;font-weight:bold;text-decoration:none;color:#173a16}
+    .switch a.exit{color:#592323;background:#f0dfd0}
+    .game-layout{display:grid;grid-template-columns:minmax(0,520px) 234px;gap:6px;align-items:start}
+    .game-area{min-width:0;border:3px solid #6e5335;background:#669c2c;box-shadow:inset 0 0 0 1px #d6bd69}
+    .stage{position:relative;overflow:hidden;background:#669c2c}
+    canvas{display:block;width:100%;height:auto;aspect-ratio:760/600;cursor:crosshair;touch-action:none}
+    .resource-bar{position:absolute;z-index:2;top:5px;left:5px;right:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;pointer-events:none}
+    .resource{height:28px;display:flex;align-items:center;gap:4px;padding:2px 5px;border:1px solid #92713a;border-radius:15px;background:linear-gradient(#fff5bd,#d4b755);box-shadow:inset 0 1px #fffbdc,0 1px 2px #241b1255;color:#322515;font-size:10px}
+    .resource .icon{font-size:13px}
+    .resource span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .resource b{margin-left:3px}
+    .map-topline{position:absolute;z-index:2;top:39px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:center;gap:3px;pointer-events:none}
+    .empire-name{max-width:55%;padding:3px 7px;border:1px solid #d0ae63;border-radius:12px;background:#203a22cc;color:#fff4c5;font-size:10px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .map-tools{display:flex;align-items:center;gap:3px;pointer-events:auto}
+    .map-tools button,.map-tools select,.action-tray button,.toolbar button,.toolbar-actions button,#catalog-tabs button{min-height:25px;padding:3px 6px;border:1px solid #8d682f;border-radius:4px;background:linear-gradient(#fff1a8,#dfbd57);box-shadow:inset 0 1px #fff9d3,0 1px 2px #15130d66;color:#332717;font-size:10px;font-weight:bold;cursor:pointer}
+    .map-tools button:hover,.action-tray button:hover,.toolbar button:hover,.toolbar-actions button:hover,#catalog-tabs button:hover{background:linear-gradient(#fff8cf,#f0d77f)}
+    #zoom-label{min-width:27px;text-align:center;color:#fff8cf;font-size:10px;font-weight:bold;text-shadow:0 1px 2px #000}
+    #map-variant{display:none}
+    .game-bottom{position:absolute;z-index:2;left:0;right:0;bottom:0;min-height:91px;display:grid;grid-template-columns:minmax(0,1fr) 79px;gap:4px;align-items:stretch;padding:4px;background:linear-gradient(180deg,#d8c486ed,#9c763af5);border-top:3px solid #f1d78a}
+    #unit-tray{display:flex;align-items:stretch;gap:3px;min-width:0;overflow-x:auto}
+    .unit-card{flex:0 0 61px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px;border:2px solid #eee0b9;border-radius:3px;background:linear-gradient(#faf0d1,#b7a06b);color:#382a17;text-align:center;cursor:pointer}
+    .unit-card:hover,.unit-card.selected{border-color:#fff39d;box-shadow:0 0 0 1px #745525}
+    .unit-card img{width:37px;height:39px;object-fit:contain}
+    .unit-card b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px}
+    .unit-card small{font-size:8px;color:#705b32}
+    .action-tray{display:grid;grid-template-columns:repeat(2,37px);gap:3px;align-content:center}
+    .action-tray button{min-height:36px;padding:2px;font-size:8px;line-height:1}
+    .action-tray button span{display:block;font-size:15px}
+    .toolbar{display:flex;align-items:center;gap:5px;min-height:39px;padding:4px;background:linear-gradient(#ddcb91,#ab8849);border-top:1px solid #70532d}
+    #status{min-width:0;overflow:hidden;padding:0 3px;color:#fff7ce;font-size:9px;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px #4c3820}
+    .side{min-height:440px;overflow:hidden;border:2px solid #745331;border-radius:4px;background:linear-gradient(#e8d7a6,#c6ad71);box-shadow:0 3px 8px #1d261b66}
+    .side h2{margin:0;padding:8px 9px;border-bottom:2px solid #9a7439;background:linear-gradient(#516641,#334a31);color:#fff0b4;font-size:13px;text-shadow:0 1px #20170d}
+    .panel{padding:8px;border-top:1px solid #a5874e}
+    .panel:first-of-type{border-top:0}
+    .panel strong{display:block;font-size:12px}
+    #selection{min-height:44px;color:#3d311e;font-size:10px;line-height:1.35}
+    .toolbar-actions{display:flex;flex-wrap:wrap;gap:3px}
+    .toolbar-actions button{min-height:22px;padding:3px 5px;font-size:9px}
+    #catalog-tabs{display:flex;gap:3px;margin:4px 0}
+    #catalog-tabs button{flex:1;min-height:23px;padding:2px;font-size:9px}
+    #catalog-tabs button[aria-pressed=true]{background:linear-gradient(#566c43,#374a31);color:#fff2bb}
+    #catalog-list{display:grid;grid-template-columns:1fr;gap:3px;max-height:210px;overflow:auto}
+    .catalog-item{display:flex;align-items:center;gap:5px;min-width:0;padding:3px;border:1px solid #96713a;background:linear-gradient(#f6edcd,#d2bc80);color:#3d301a;text-align:left;cursor:pointer}
+    .catalog-item img{width:34px;height:34px;flex:none;object-fit:contain;background:#eff0c8;border-radius:2px}
+    .catalog-item span{min-width:0}
+    .catalog-item b{display:block;overflow:hidden;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+    .catalog-item small{display:block;margin-top:2px;color:#6c542c;font-size:8px}
+    .help{margin:5px 0 0;color:#5d4b2d;font-size:9px;line-height:1.35}
+    #tutorial{position:absolute;inset:0;z-index:5;display:none;background:#0007}
+    #tutorial.visible{display:block}
+    .tutorial-card{position:absolute;top:4%;right:5%;z-index:2;width:min(300px,80%);padding:12px;color:#263d32;background:#fff;border:3px solid #9ba6a0;border-radius:18px;box-shadow:0 4px 12px #0008}
+    .tutorial-card h2{margin:0 0 8px;color:#699580;text-align:center;font-size:19px}
+    .tutorial-card p{font-size:12px;line-height:1.4}
+    .tutorial-buttons{display:flex;justify-content:center;gap:6px}
+    .tutorial-buttons button{padding:5px 12px}
+    #tutorial-next{background:linear-gradient(#4485c2,#174d8a);color:white;border:2px solid #e7ebef;border-radius:18px}
+    .tutorial-arrow{position:absolute;top:27%;left:35%;color:#ffda17;font-size:70px;-webkit-text-stroke:2px #b21e16;filter:drop-shadow(0 2px 2px #0008)}
+    .tutorial-hero{position:absolute;right:0;bottom:9%;width:min(170px,32%);max-height:55%;object-fit:contain;object-position:bottom}
+    .tutorial-label{position:absolute;right:3%;bottom:5%;color:#fff2b7;font-size:12px;font-weight:bold;text-shadow:0 2px #111}
+    .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+    @media(max-width:650px){.game-layout{grid-template-columns:1fr}.side{min-height:0}.resource{font-size:9px}.resource-bar{gap:2px}.game-bottom{min-height:77px;grid-template-columns:minmax(0,1fr) 69px}.unit-card{flex-basis:54px;min-height:64px}.unit-card img{width:32px;height:34px}.action-tray{grid-template-columns:repeat(2,32px)}.action-tray button{min-height:30px}.side #catalog-list{max-height:170px}}
   </style>
 </head>
 <body>
-  <header class="top-hud">
-    <div class="brand"><img src="/img/logo.png" alt=""><b>Social Empires</b></div>
-    <div class="resources" aria-label="Recursos">
-      <div class="resource"><span class="icon">🪙</span><span>Oro<b id="coins">—</b></span></div>
-      <div class="resource"><span class="icon">🪵</span><span>Madera<b id="wood">—</b></span></div>
-      <div class="resource"><span class="icon">🍖</span><span>Comida<b id="food">—</b></span></div>
-      <div class="resource"><span class="icon">🪨</span><span>Piedra<b id="stone">—</b></span></div>
-    </div>
-    <div class="hud-links">
-      <span>Nivel {{ save_info.level }} · <span id="population">Población —</span></span>
-      <span>💎 <b id="cash">—</b></span>
+  <main class="page">
+    <div class="session">Conectado como <strong>{{ save_info.name }}</strong> · Nivel {{ save_info.level }}</div>
+    <header id="gameBar">
+      <div id="gamebar_top"><span class="version">alfa 0.04</span></div>
+      <nav id="gamebar_buttons" aria-label="Navegación Social Empires">
+        <a class="gameBarButton" href="#"><img src="/img/gift.png" alt="">Regalos gratis</a>
+        <a class="gameBarButton gameBarButtonSelected" href="/engine-preview.html"><img alt="">Jugar</a>
+        <a class="gameBarButton" href="#"><img src="/img/cash.png" alt="">Obtener dinero</a>
+        <a class="gameBarButton" href="https://discord.gg/zW5gSbQJBw" target="_blank" rel="noopener"><img src="/img/discord.png" alt="">Discord</a>
+        <a class="gameBarButton" href="https://github.com/luiszaza07-dotcom/socialfren" target="_blank" rel="noopener"><img src="/img/github.png" alt="">GitHub</a>
+      </nav>
+    </header>
+    <nav class="switch" aria-label="Cambiar versión">
+      <strong>Nueva versión · mapa clásico</strong>
       <a href="/ruffle.html">Volver a Ruffle</a>
-      <a href="/switch-empire.html">Salir</a>
-    </div>
-  </header>
-  <main class="layout">
-    <section class="game-frame" aria-label="Mapa de tu imperio">
-      <div class="game-stage">
-        <canvas id="game" width="760" height="600" aria-label="Mapa isométrico de Social Empires"></canvas>
-        <div class="map-topline">
-          <span class="empire-name">{{ save_info.name }} · {{ 'Aldea Troll' if preview_data.map.race == 't' else 'Tu imperio' }}</span>
-          <div class="map-tools" aria-label="Controles del mapa">
-            <button id="zoom-out" type="button" aria-label="Alejar">−</button>
-            <span id="zoom-label">34%</span>
-            <button id="zoom-in" type="button" aria-label="Acercar">+</button>
-            <select id="map-variant" aria-label="Elegir mapa" title="Islas disponibles">
-              <option value="1">Isla 1</option>
-              <option value="2">Isla 2</option>
-              <option value="3">Isla 3</option>
-              <option value="4">Isla 4</option>
-              <option value="5">Isla 5</option>
-            </select>
-            <button id="fit-map" type="button" title="Ver mapa completo">Mapa</button>
+      <a class="exit" href="/switch-empire.html">Salir</a>
+    </nav>
+    <section class="game-layout" aria-label="Imperio">
+      <div class="game-area">
+        <div class="stage">
+          <canvas id="game" width="760" height="600" aria-label="Mapa isométrico de Social Empires"></canvas>
+          <div class="resource-bar" aria-label="Recursos">
+            <div class="resource"><span class="icon">🪙</span><span>Oro<b id="coins">—</b></span></div>
+            <div class="resource"><span class="icon">🪵</span><span>Madera<b id="wood">—</b></span></div>
+            <div class="resource"><span class="icon">🍖</span><span>Comida<b id="food">—</b></span></div>
+            <div class="resource"><span class="icon">🪨</span><span>Piedra<b id="stone">—</b></span></div>
           </div>
-        </div>
-        <div class="game-bottom">
-          <div id="unit-tray" aria-label="Unidades de tu imperio"></div>
-          <div class="action-tray" aria-label="Acciones del imperio">
-            <button id="open-buildings" type="button"><span>🏗️</span>Construir</button>
-            <button id="open-units" type="button"><span>⚔️</span>Unidades</button>
-            <button id="toggle-grid" type="button" aria-pressed="true"><span>⌗</span>Cuadrícula</button>
-            <button id="show-tutorial" type="button"><span>📜</span>Ayuda</button>
-          </div>
-        </div>
-        <div id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
-          <div class="tutorial-card">
-            <h2 id="tutorial-title">¡Bienvenido a tu imperio!</h2>
-            <p id="tutorial-copy">¡Hola! Soy Arturo. Te enseñaré a administrar tu imperio.</p>
-            <p id="tutorial-detail">Vamos a comenzar.</p>
-            <div class="tutorial-buttons">
-              <button id="tutorial-next" type="button">Siguiente</button>
-              <button id="tutorial-skip" type="button">Saltar</button>
+          <div class="map-topline">
+            <span class="empire-name">{{ save_info.name }} · {{ 'Aldea Troll' if preview_data.map.race == 't' else 'My Empire - Tu imperio' }}</span>
+            <div class="map-tools" aria-label="Controles del mapa">
+              <button id="zoom-out" type="button" aria-label="Alejar">−</button><span id="zoom-label">34%</span><button id="zoom-in" type="button" aria-label="Acercar">+</button>
+              <select id="map-variant" aria-label="Mapa"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+              <button id="fit-map" type="button" title="Ver mapa completo">Mapa</button>
             </div>
           </div>
-          <div class="tutorial-arrow" aria-hidden="true">➜</div>
-          <img class="tutorial-hero" src="/img/knight.png" alt="">
-          <span class="tutorial-label" aria-hidden="true">SOCIAL EMPIRES</span>
+          <div class="game-bottom">
+            <div id="unit-tray" aria-label="Unidades de tu imperio"></div>
+            <div class="action-tray" aria-label="Acciones">
+              <button id="open-buildings" type="button"><span>🏗️</span>Construir</button>
+              <button id="open-units" type="button"><span>⚔️</span>Unidades</button>
+              <button id="toggle-grid" type="button" aria-pressed="false"><span>⌗</span>Cuadrícula</button>
+              <button id="show-tutorial" type="button"><span>📜</span>Ayuda</button>
+            </div>
+          </div>
+          <div id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+            <div class="tutorial-card"><h2 id="tutorial-title">¡Bienvenido a tu imperio!</h2><p id="tutorial-copy">¡Hola! Soy Arturo. Te enseñaré a administrar tu imperio.</p><p id="tutorial-detail">Vamos a comenzar.</p><div class="tutorial-buttons"><button id="tutorial-next" type="button">Siguiente</button><button id="tutorial-skip" type="button">Saltar</button></div></div>
+            <div class="tutorial-arrow" aria-hidden="true">➜</div><img class="tutorial-hero" src="/img/knight.png" alt=""><span class="tutorial-label" aria-hidden="true">SOCIAL EMPIRES</span>
+          </div>
         </div>
+        <div class="toolbar"><button id="center-map" type="button">Centrar aldea</button><span id="status" role="status" aria-live="polite">Cargando imperio…</span></div>
       </div>
-      <div class="toolbar">
-        <button id="center-map" type="button">Centrar aldea</button>
-        <span id="status" role="status" aria-live="polite">Iniciando el mapa nuevo…</span>
-      </div>
+      <aside class="side">
+        <h2>Imperio · órdenes y tienda</h2>
+        <div class="panel"><strong>Objeto seleccionado</strong><div id="selection">Elige un edificio, unidad o troll del mapa.</div><div id="selection-actions" class="toolbar-actions"></div></div>
+        <div class="panel"><strong>Construir y entrenar</strong><div id="catalog-tabs" aria-label="Catálogo"><button type="button" data-filter="buildings" aria-pressed="true">Edificios</button><button type="button" data-filter="units" aria-pressed="false">Unidades</button><button type="button" data-filter="trolls" aria-pressed="false">Trolls</button></div><div id="catalog-list"></div><p class="help">Elige un edificio y toca terreno libre para colocarlo. Para entrenar, selecciona un cuartel y su unidad.</p></div>
+      </aside>
     </section>
-    <aside>
-      <h2>Imperio · órdenes y tienda</h2>
-      <div class="panel">
-        <strong>Objeto seleccionado</strong>
-        <div id="selection">Elige un edificio, unidad o troll del mapa.</div>
-        <div id="selection-actions" class="toolbar-actions"></div>
-      </div>
-      <div class="panel">
-        <strong>Construir y entrenar</strong>
-        <div id="catalog-tabs" aria-label="Catálogo">
-          <button type="button" data-filter="buildings" aria-pressed="true">Edificios</button>
-          <button type="button" data-filter="units" aria-pressed="false">Unidades</button>
-          <button type="button" data-filter="trolls" aria-pressed="false">Trolls</button>
-        </div>
-        <div id="catalog-list"></div>
-        <p class="help">Elige un edificio y toca terreno libre para colocarlo. Para entrenar, selecciona un cuartel y su unidad.</p>
-      </div>
-    </aside>
   </main>
   <script>
     window.SOCIALFREN_PREVIEW = {
@@ -170,6 +152,6 @@
       tutorialKey: {{ save_info.userid | tojson }}
     };
   </script>
-  <script type="module" src="/engine-assets/renderer/engine.js?v=20261208-boot-fix"></script>
+  <script type="module" src="/engine-assets/renderer/engine.js?v=20261208-classic-skin"></script>
 </body>
 </html>
