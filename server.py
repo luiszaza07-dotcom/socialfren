@@ -128,59 +128,10 @@ def ruffle():
 
 @app.route("/engine-preview.html")
 def engine_preview():
-    """Show the in-progress HTML5 renderer using this logged-in player's save."""
-    if 'USERID' not in session or session['USERID'] not in all_saves_userid():
-        return redirect("/")
-
-    USERID = session['USERID']
-    response = get_player_info(USERID)
-    map_data = response.get("map", {})
-    map_item_ids = {str(row[0]) for row in map_data.get("items", []) if row}
-    map_item_ids.add("1000")
-    map_race = str(map_data.get("race", "h"))
-    all_items = get_game_config().get("items", [])
-    trained_ids = {
-        str(item.get("trains", "0"))
-        for item in all_items
-        if str(item.get("race", "")) == map_race and str(item.get("trains", "0")) not in ("", "0")
-    }
-    public_fields = (
-        "id", "name", "type", "race", "in_store", "category_id", "subcategory_id",
-        "subcat_functional", "img_name", "width", "height", "cost", "cost_type",
-        "collect", "collect_type", "collect_xp", "activation", "attack", "defense",
-        "life", "velocity", "attack_range", "attack_interval", "population",
-        "trains", "upgrades_to", "min_level", "unit_capacity",
-    )
-    catalog = [
-        {key: item.get(key) for key in public_fields}
-        for item in all_items
-        if str(item.get("type", "")) in ("b", "u")
-        and str(item.get("race", "")) in (map_race, "n", "e", "t")
-        and (
-            str(item.get("in_store", "0")) not in ("", "0")
-            or str(item.get("id")) in map_item_ids
-            or str(item.get("id")) in trained_ids
-        )
-    ]
-    catalog_ids = {str(item["id"]) for item in catalog}
-    catalog_ids.update(map_item_ids)
-    definitions = {
-        str(item.get("id")): {key: item.get(key) for key in public_fields}
-        for item in all_items
-        if str(item.get("id")) in catalog_ids
-    }
-    # The replacement renderer only needs the public player/map portion of this response.
-    preview_data = {
-        "playerInfo": response.get("playerInfo", {}),
-        "map": response.get("map", {}),
-    }
-    return render_template(
-        "engine-preview.html",
-        save_info=save_info(USERID),
-        preview_data=preview_data,
-        definitions=definitions,
-        catalog=catalog,
-    )
+    """Open the original Social Empires game in Ruffle from the new-mode entry."""
+    # The SWF is compiled ActionScript. Until its gameplay is ported, run the
+    # original file through Ruffle so the game keeps its original UI and logic.
+    return redirect("/ruffle.html")
 
 
 @app.route("/engine-command", methods=["POST"])
