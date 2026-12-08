@@ -100,7 +100,10 @@ def play():
         return redirect("/")
     
     USERID = session['USERID']
-    ensure_troll_tutorial_completed(USERID)
+    ensure_troll_tutorial_completed(
+        USERID,
+        skip_tutorial=not bool(os.environ.get("GAME_PASSWORD")),
+    )
     GAMEVERSION = session['GAMEVERSION']
     print("[PLAY] USERID:", USERID)
     print("[PLAY] GAMEVERSION:", GAMEVERSION)
@@ -119,7 +122,10 @@ def ruffle():
         return redirect("/")
     
     USERID = session['USERID']
-    ensure_troll_tutorial_completed(USERID)
+    ensure_troll_tutorial_completed(
+        USERID,
+        skip_tutorial=not bool(os.environ.get("GAME_PASSWORD")),
+    )
     GAMEVERSION = session['GAMEVERSION']
     print("[RUFFLE] USERID:", USERID)
     print("[RUFFLE] GAMEVERSION:", GAMEVERSION)
